@@ -26,10 +26,12 @@ import {
   Star
 } from "lucide-react";
 import { CollegeApplyButton } from "@/components/public/CollegeApplyButton";
+import { CollegeDynamicSections, type PublicCollegeSection } from "@/components/college/CollegeDynamicSections";
+import { CollegeStructuredRecords } from "@/components/college/CollegeStructuredRecords";
 
 import type { Prisma } from "@prisma/client";
 
-export function CollegeOverviewContent({ college, relatedColleges, previewBasePath }: { college: Prisma.CollegeGetPayload<{ include: { courses: { include: { course: true } }; placements: true; rankings: true; reviews: true } }>; relatedColleges: Prisma.CollegeGetPayload<{ include: { courses: { include: { course: true } } } }>[]; previewBasePath?: string }) {
+export function CollegeOverviewContent({ college, relatedColleges, previewBasePath }: { college: Prisma.CollegeGetPayload<{ include: { courses: { include: { course: true } }; placements: true; rankings: true; reviews: true } }> & { sections?: PublicCollegeSection[]; accreditations?: any[]; approvals?: any[]; hostels?: any[]; facilitiesList?: any[]; admissions?: any[]; scholarships?: any[]; recruiters?: any[]; internships?: any[]; facultyMembers?: any[]; researchWorks?: any[]; startups?: any[]; collaborations?: any[]; documents?: any[] }; relatedColleges: Prisma.CollegeGetPayload<{ include: { courses: { include: { course: true } } } }>[]; previewBasePath?: string }) {
   const latestPlacement = college.placements[0];
 
   const galleryImages = college.galleryUrls || [];
@@ -55,6 +57,28 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
           LEFT 2 COLUMNS: DETAILED SECTIONS & CARDS
          ========================================================================= */}
       <div className="lg:col-span-2 min-w-0 space-y-8">
+
+        {/* DYNAMIC 14-SECTION COLLEGE INFORMATION */}
+        {college.sections && college.sections.length > 0 && (
+          <CollegeDynamicSections sections={college.sections} />
+        )}
+
+        {/* STRUCTURED ACCREDITATIONS, HOSTELS, FACILITIES, ADMISSIONS, SCHOLARSHIPS, CAREER & DOCUMENTS */}
+        <CollegeStructuredRecords
+          accreditations={college.accreditations}
+          approvals={college.approvals}
+          hostels={college.hostels}
+          facilitiesList={college.facilitiesList}
+          admissions={college.admissions}
+          scholarships={college.scholarships}
+          recruiters={college.recruiters}
+          internships={college.internships}
+          facultyMembers={college.facultyMembers}
+          researchWorks={college.researchWorks}
+          startups={college.startups}
+          collaborations={college.collaborations}
+          documents={college.documents}
+        />
 
         {/* SECTION 1: KEY HIGHLIGHTS & QUICK FACTS */}
         <section className="bg-card border rounded-2xl p-6 sm:p-7 shadow-xs space-y-4">

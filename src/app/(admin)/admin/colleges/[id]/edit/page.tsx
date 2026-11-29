@@ -3,6 +3,10 @@ import { db } from "@/lib/db";
 import { checkAdminAccess, canAccessCollege } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
 import { EditCollegeClient } from "./EditCollegeClient";
+import { CollegeProfileExtrasManager } from "@/components/admin/CollegeProfileExtrasManager";
+import { CollegeCampusRecordsManager } from "@/components/admin/CollegeCampusRecordsManager";
+import { CollegeAcademicRecordsManager } from "@/components/admin/CollegeAcademicRecordsManager";
+import { CollegeDocumentsManager } from "@/components/admin/CollegeDocumentsManager";
 
 interface EditCollegePageProps {
   params: Promise<{ id: string }>;
@@ -35,5 +39,13 @@ export default async function EditCollegePage({ params }: EditCollegePageProps) 
 
   if (!college) notFound();
 
-  return <EditCollegeClient college={college as any} />;
+  return (
+    <div className="space-y-8">
+      <EditCollegeClient college={college as any} />
+      <CollegeProfileExtrasManager collegeId={college.id} />
+      <CollegeCampusRecordsManager collegeId={college.id} />
+      <CollegeAcademicRecordsManager collegeId={college.id} />
+      <CollegeDocumentsManager collegeId={college.id} />
+    </div>
+  );
 }

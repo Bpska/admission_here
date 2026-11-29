@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2, Eye, Edit, EyeOff, CheckCircle } from "lucide-react";
+import { Trash2, Eye, Edit, EyeOff, CheckCircle, Layers } from "lucide-react";
 import Link from "next/link";
 
 interface AdminCollegeActionsProps {
@@ -84,6 +84,13 @@ export function AdminCollegeActions({
       </Link>
 
       {/* Edit College Details */}
+      <Link
+        href={`/admin/colleges/${collegeId}/sections`}
+        className="px-2.5 py-1.5 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 font-semibold flex items-center gap-1"
+      >
+        <Layers className="w-3.5 h-3.5" />
+        <span>Sections</span>
+      </Link>
       <Link
         href={`/admin/colleges/${collegeId}/edit`}
         className="px-2.5 py-1.5 rounded-lg border bg-background hover:bg-accent text-foreground font-semibold flex items-center gap-1 transition-colors"

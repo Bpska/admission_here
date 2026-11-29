@@ -4,11 +4,39 @@ import { validateCustomNavbarFilter } from "./custom-navbar-filters";
 import { Prisma } from "@prisma/client";
 import { CollegeCreateSchema } from "./college-validation";
 import { applyDataMutation } from "./admin-data";
+import { COLLEGE_SECTIONS_MAP } from "./college-sections-map";
 
 export async function createCollegeProfile(tx: Prisma.TransactionClient, input: unknown, actorId: string, blogAuthorId = actorId) {
   const { onboardingData, initialBlog, ...profile } = CollegeCreateSchema.parse(input);
   await validateCustomNavbarFilter(tx, profile);
   const college = await tx.college.create({ data: profile });
+
+  // Auto-seed the 14 dynamic college information sections & sub-topics
+  for (const secDef of COLLEGE_SECTIONS_MAP) {
+    const section = await tx.collegeSection.create({
+      data: {
+        collegeId: college.id,
+        key: secDef.key,
+        title: secDef.title,
+        icon: secDef.icon,
+        order: secDef.order,
+        isVisible: true,
+      },
+    });
+    if (secDef.items.length > 0) {
+      await tx.collegeItem.createMany({
+        data: secDef.items.map((itemDef, idx) => ({
+          sectionId: section.id,
+          key: itemDef.key,
+          title: itemDef.title,
+          order: idx + 1,
+          isVisible: true,
+          type: itemDef.defaultType,
+          content: {},
+        })),
+      });
+    }
+  }
   if (initialBlog) {
     if (initialBlog.featuredImageUrl) {
       const imageId = initialBlog.featuredImageUrl.split("/").pop()!;

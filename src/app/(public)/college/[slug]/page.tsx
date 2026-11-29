@@ -29,6 +29,29 @@ export default async function CompleteCollegeDetailsPage({
         take: 2,
         orderBy: { createdAt: "desc" },
       },
+      sections: {
+        where: { isVisible: true },
+        orderBy: { order: "asc" },
+        include: {
+          items: {
+            where: { isVisible: true },
+            orderBy: { order: "asc" },
+          },
+        },
+      },
+      accreditations: { orderBy: { createdAt: "desc" } },
+      approvals: { orderBy: { createdAt: "desc" } },
+      hostels: { orderBy: { createdAt: "desc" } },
+      facilitiesList: { where: { isVisible: true }, orderBy: { order: "asc" } },
+      admissions: { orderBy: { createdAt: "desc" } },
+      scholarships: { orderBy: { createdAt: "desc" } },
+      recruiters: { orderBy: { createdAt: "desc" } },
+      internships: { orderBy: { createdAt: "desc" } },
+      facultyMembers: { orderBy: { createdAt: "desc" } },
+      researchWorks: { orderBy: { createdAt: "desc" } },
+      startups: { orderBy: { createdAt: "desc" } },
+      collaborations: { orderBy: { createdAt: "desc" } },
+      documents: { where: { isPublic: true }, orderBy: { createdAt: "desc" } },
     },
   });
 

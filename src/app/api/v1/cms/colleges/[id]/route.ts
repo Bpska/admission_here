@@ -108,6 +108,13 @@ export async function PATCH(
     }
 
     // Super Admin: direct update
+    if (parsed.data.slug && parsed.data.slug !== existingCollege.slug) {
+      await db.collegeSlugRedirect.upsert({
+        where: { oldSlug: existingCollege.slug },
+        update: { collegeId: id },
+        create: { oldSlug: existingCollege.slug, collegeId: id },
+      });
+    }
     const updated = await db.college.update({
       where: { id },
       data: parsed.data,

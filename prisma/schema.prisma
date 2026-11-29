@@ -158,21 +158,45 @@ model College {
   slug            String        @unique
   name            String
   shortName       String?
+  previousName    String?
+  tagline         String?
+  institutionType String?
+  autonomousStatus Boolean      @default(false)
+  universityStatus String?
   logoUrl         String?
   coverImageUrl   String?
+  mobileCoverUrl  String?
+  introVideoUrl   String?
+  youtubeUrl      String?
+  virtualTourUrl  String?
+  tour360Url      String?
   brochurePdfUrl  String?
+  country         String        @default("India")
   city            String
+  district        String?
+  locality        String?
   state           String
   pincode         String?
+  googleMapsUrl   String?
   latitude        Float?
   longitude       Float?
   estYear         Int?
+  founderName     String?
+  managingTrust   String?
+  principalName   String?
   ownershipType   OwnershipType
   affiliatedTo    String?
   approvedBy      String[]      // ["AICTE", "UGC", "NAAC", "NBA"]
   naacGrade       String?       // e.g., "A++"
   nirfRank        Int?
   campusAreaAcres Float?
+  totalStudents   Int?
+  totalFaculty    Int?
+  totalDepartments Int?
+  facultyStudentRatio String?
+  vision          String?       @db.Text
+  mission         String?       @db.Text
+  highlights      String[]      @default([])
   overviewHtml    String        @db.Text
   admissionHtml   String?       @db.Text
   facilitiesJson  Json?         // Hostels, Labs, Library, Sports, Wi-Fi
@@ -182,7 +206,12 @@ model College {
   fullAddress     String?
   websiteUrl      String?
   contactPhone    String?
+  altPhone        String?
+  whatsappNumber  String?
   contactEmail    String?
+  generalEmail    String?
+  placementContact String?
+  socialLinksJson Json?
   scholarshipInfo String?       @db.Text
   hostelInfo      String?       @db.Text
   metaTitle       String?
@@ -207,6 +236,23 @@ model College {
   blogPosts       BlogPost[]
   leads           Lead[]
   approvalRequests CollegeApprovalRequest[]
+  sections        CollegeSection[]
+  accreditations  CollegeAccreditation[]
+  approvals       CollegeApproval[]
+  mediaItems      CollegeMedia[]
+  contacts        CollegeContact[]
+  slugRedirects   CollegeSlugRedirect[]
+  hostels         CollegeHostel[]
+  facilitiesList  CollegeFacility[]
+  admissions      CollegeAdmission[]
+  scholarships    CollegeScholarship[]
+  recruiters      CollegeRecruiter[]
+  internships     CollegeInternship[]
+  facultyMembers  CollegeFaculty[]
+  researchWorks   CollegeResearch[]
+  startups        CollegeStartup[]
+  collaborations  CollegeCollaboration[]
+  documents       CollegeDocument[]
 
   @@index([state, city, nirfRank])
   @@index([ownershipType, isPublished])
@@ -240,6 +286,9 @@ model CollegeCourse {
   firstYearFeesInr    Int?
   hostelFeesYearlyInr Int?
   intakeSeats         Int?
+  availableSeats      Int?
+  academicSession     String?
+  isVisible           Boolean      @default(true)
   acceptedExamSlugs   String[]     // ["jee-main", "ojee"]
   eligibilityCriteria Json         // { min_12th_pct: 60, mandatory_subjects: ["Physics", "Maths"] }
   syllabusPdfUrl      String?
@@ -292,10 +341,18 @@ model PlacementStat {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   collegeId           String   @db.Uuid
   batchYear           Int
+  courseName          String?
+  totalGraduating     Int?
+  eligibleStudents    Int?
+  participatingStudents Int?
+  uniquePlaced        Int?
   highestPackageInr   BigInt?
+  domesticHighestInr  BigInt?
+  internationalHighestInr BigInt?
   averagePackageInr   BigInt?
   medianPackageInr    BigInt?
   placementPercentage Float?
+  reportPdfUrl        String?
   sourceUrl           String?
   sourceNote          String?
   totalOffers         Int?
@@ -515,4 +572,350 @@ model CollegeImportRow {
   import      CollegeImport @relation(fields: [importId], references: [id], onDelete: Cascade)
   @@unique([importId, rowNumber])
   @@index([importId, status])
+}
+
+model CollegeSection {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId String        @db.Uuid
+  key       String
+  title     String
+  icon      String        @default("Layers")
+  order     Int           @default(0)
+  isVisible Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  college   College       @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  items     CollegeItem[]
+
+  @@unique([collegeId, key])
+  @@index([collegeId, order])
+}
+
+model CollegeItem {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sectionId String         @db.Uuid
+  key       String
+  title     String
+  order     Int            @default(0)
+  isVisible Boolean        @default(true)
+  type      String         @default("paragraph")
+  content   Json           @default("{}")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  section   CollegeSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, key])
+  @@index([sectionId, order])
+}
+
+model CollegeAccreditation {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId      String    @db.Uuid
+  body           String    // NAAC, NBA, Other
+  grade          String?
+  score          String?
+  cycle          String?
+  year           Int?
+  validUntil     DateTime?
+  certificateUrl String?
+  isVerified     Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  college        College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeApproval {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId       String    @db.Uuid
+  authority       String    // AICTE, UGC, PCI, INC, NMC, BCI, NCTE, COA, Other
+  approvalType    String?
+  approvalNumber  String?
+  applicableTo    String?
+  approvalYear    Int?
+  validUntil      DateTime?
+  documentUrl     String?
+  verificationUrl String?
+  isVerified      Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  college         College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeMedia {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId  String   @db.Uuid
+  category   String   @default("Campus")
+  url        String
+  title      String?
+  caption    String?
+  altText    String?
+  order      Int      @default(0)
+  isFeatured Boolean  @default(false)
+  isVisible  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId, category, order])
+}
+
+model CollegeContact {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId   String   @db.Uuid
+  department  String
+  contactName String?
+  phone       String?
+  email       String?
+  whatsapp    String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  college     College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId, order])
+}
+
+model CollegeSlugRedirect {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  oldSlug   String   @unique
+  collegeId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeHostel {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId          String   @db.Uuid
+  name               String
+  hostelType         String   @default("Boys") // Boys, Girls, Other
+  location           String?
+  roomType           String?
+  sharingCapacity    Int?
+  totalCapacity      Int?
+  isAc               Boolean  @default(false)
+  annualFeeInr       Int?
+  monthlyFeeInr      Int?
+  messFeeInr         Int?
+  securityDepositInr Int?
+  foodType           String?
+  wifiAvailable      Boolean  @default(true)
+  laundryAvailable   Boolean  @default(false)
+  description        String?  @db.Text
+  images             String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  college            College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeFacility {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId         String   @db.Uuid
+  name              String
+  category          String   @default("Campus")
+  icon              String?
+  isAvailable       Boolean  @default(true)
+  description       String?  @db.Text
+  images            String[] @default([])
+  operatingHours    String?
+  capacity          String?
+  additionalCharges String?
+  order             Int      @default(0)
+  isFeatured        Boolean  @default(false)
+  isVisible         Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  college           College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId, order])
+}
+
+model CollegeAdmission {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId         String    @db.Uuid
+  session           String    // e.g. 2027-28
+  status            String    @default("OPEN") // OPEN, UPCOMING, CLOSED
+  startDate         DateTime?
+  endDate           DateTime?
+  counsellingDates  String?
+  entranceExam      String?
+  eligibility       String?   @db.Text
+  procedure         String?   @db.Text
+  managementQuota   Boolean   @default(false)
+  directAdmission   Boolean   @default(false)
+  lateralEntry      Boolean   @default(false)
+  requiredDocuments String[]  @default([])
+  applicationFeeInr Int?
+  applicationUrl    String?
+  brochureUrl       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  college           College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeScholarship {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId          String    @db.Uuid
+  name               String
+  scholarshipType    String    @default("Merit-Based")
+  providerType       String    @default("Institutional") // Government, Private, Institutional
+  applicableState    String?
+  applicableCategory String?
+  applicableCourses  String?
+  eligibility        String?   @db.Text
+  amountInr          Int?
+  feeWaiverPct       Float?
+  deadline           DateTime?
+  applicationUrl     String?
+  description        String?   @db.Text
+  isVerified         Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  college            College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeRecruiter {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId         String   @db.Uuid
+  companyName       String
+  logoUrl           String?
+  industryType      String?
+  jobRoles          String?
+  recruitmentYear   Int?
+  studentsRecruited Int?
+  packageInr        BigInt?
+  websiteUrl        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  college           College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeInternship {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId       String   @db.Uuid
+  companyName     String
+  internshipType  String?
+  isPaid          Boolean  @default(true)
+  duration        String?
+  stipend         String?
+  eligibleCourses String?
+  academicYear    Int?
+  description     String?  @db.Text
+  documentUrl     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  college         College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeFaculty {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId         String   @db.Uuid
+  name              String
+  designation       String?
+  department        String?
+  qualification     String?
+  experienceYrs     Int?
+  specialization    String?
+  photoUrl          String?
+  researchInterests String?
+  profileUrl        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  college           College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeResearch {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId     String   @db.Uuid
+  title         String
+  category      String?
+  department    String?
+  year          Int?
+  fundingOrg    String?
+  fundingAmount String?
+  description   String?  @db.Text
+  documentUrl   String?
+  sourceUrl     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  college       College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeStartup {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId        String   @db.Uuid
+  name             String
+  logoUrl          String?
+  founderName      String?
+  founderType      String   @default("Student") // Student, Alumni, Faculty
+  category         String?
+  estYear          Int?
+  incubationCentre String?
+  fundingDetails   String?
+  description      String?  @db.Text
+  websiteUrl       String?
+  achievements     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  college          College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeCollaboration {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId         String    @db.Uuid
+  organizationName  String
+  logoUrl           String?
+  collaborationType String?
+  agreementDate     DateTime?
+  validUntil        DateTime?
+  description       String?   @db.Text
+  studentBenefits   String?
+  mouDocumentUrl    String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  college           College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId])
+}
+
+model CollegeDocument {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collegeId    String    @db.Uuid
+  title        String
+  category     String    @default("Official College Brochure")
+  url          String
+  academicYear String?
+  issueDate    DateTime?
+  expiryDate   DateTime?
+  description  String?   @db.Text
+  isPublic     Boolean   @default(true)
+  isVerified   Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  college      College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  @@index([collegeId, isPublic])
 }

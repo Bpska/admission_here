@@ -1223,13 +1223,41 @@ export function CollegeBulkUpload({ initialId }: { initialId?: string }) {
                     These are validation errors, not failed imports. Fix the
                     rows or choose Skip, then revalidate.
                   </p>
-                  <button
-                    type="button"
-                    className="font-semibold underline"
-                    onClick={showInvalidRows}
-                  >
-                    Show rows needing correction
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      className="font-semibold underline"
+                      onClick={showInvalidRows}
+                    >
+                      Show rows needing correction
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        let skippedCount = 0;
+                        setJob((prev) => {
+                          if (!prev) return prev;
+                          return {
+                            ...prev,
+                            rows: prev.rows.map((r) => {
+                              if (!finished(r) && r.preview.errors.length > 0 && r.decision.action !== "skip") {
+                                skippedCount++;
+                                return { ...r, decision: { ...r.decision, action: "skip" } };
+                              }
+                              return r;
+                            }),
+                          };
+                        });
+                        setDirty(true);
+                        setReviewed(false);
+                        setNotice(`Skipped ${skippedCount || invalid} row(s) with errors. Click "Validate changes" to continue.`);
+                      }}
+                      className="rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                    >
+                      Skip all {invalid} error row(s)
+                    </button>
+                  </div>
                 </div>
               )}
               {dirty && (
@@ -1292,6 +1320,23 @@ export function CollegeBulkUpload({ initialId }: { initialId?: string }) {
                     : job.status === "IMPORTING"
                       ? "Resume import"
                       : "Confirm and import"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm("Cancel this bulk upload and clear the current preview?")) {
+                      setJob(null);
+                      setFile(null);
+                      setReviewed(false);
+                      setDirty(false);
+                      setError("");
+                      setNotice("Bulk upload cancelled.");
+                    }
+                  }}
+                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                >
+                  Cancel upload
                 </button>
               </div>
             </section>

@@ -1,0 +1,14 @@
+ALTER TABLE "CollegeCourse"
+  ADD COLUMN IF NOT EXISTS "availableSeats" INTEGER,
+  ADD COLUMN IF NOT EXISTS "academicSession" TEXT,
+  ADD COLUMN IF NOT EXISTS "isVisible" BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE "PlacementStat"
+  ADD COLUMN IF NOT EXISTS "courseName" TEXT,
+  ADD COLUMN IF NOT EXISTS "totalGraduating" INTEGER,
+  ADD COLUMN IF NOT EXISTS "eligibleStudents" INTEGER,
+  ADD COLUMN IF NOT EXISTS "participatingStudents" INTEGER,
+  ADD COLUMN IF NOT EXISTS "uniquePlaced" INTEGER,
+  ADD COLUMN IF NOT EXISTS "domesticHighestInr" BIGINT,
+  ADD COLUMN IF NOT EXISTS "internationalHighestInr" BIGINT,
+  ADD COLUMN IF NOT EXISTS "reportPdfUrl" TEXT;

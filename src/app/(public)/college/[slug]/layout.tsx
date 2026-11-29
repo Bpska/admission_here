@@ -1,5 +1,5 @@
 import { programChoices } from "@/lib/college-programs";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { CollegeHeaderClient } from "./CollegeHeaderClient";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -41,6 +41,13 @@ export default async function CollegeLayout({ children, params }: CollegeLayoutP
   });
 
   if (!college) {
+    const slugRedirect = await db.collegeSlugRedirect.findUnique({
+      where: { oldSlug: slug },
+      include: { college: { select: { slug: true, isPublished: true } } },
+    });
+    if (slugRedirect?.college?.isPublished) {
+      permanentRedirect(`/college/${slugRedirect.college.slug}`);
+    }
     notFound();
   }
 

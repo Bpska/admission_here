@@ -24,7 +24,14 @@ export async function loadApprovalCollege(requestId: string, sanitizeContent = t
   const existing = request.collegeId ? await db.college.findUnique({ where: { id: request.collegeId }, include: profileInclude }) : null;
   if (request.collegeId && !existing) notFound();
   const blank: ApprovalCollege = {
-    id: request.id, slug: "preview", name: "New college", shortName: null, city: "", state: "",
+    id: request.id, slug: "preview", name: "New college", shortName: null, previousName: null, tagline: null,
+    institutionType: null, autonomousStatus: false, universityStatus: null, founderName: null,
+    managingTrust: null, principalName: null, totalStudents: null, totalFaculty: null,
+    totalDepartments: null, facultyStudentRatio: null, vision: null, mission: null, highlights: [],
+    mobileCoverUrl: null, introVideoUrl: null, youtubeUrl: null, virtualTourUrl: null, tour360Url: null,
+    country: "India", district: null, locality: null, googleMapsUrl: null, altPhone: null,
+    whatsappNumber: null, generalEmail: null, placementContact: null, socialLinksJson: null,
+    city: "", state: "",
     logoUrl: null, coverImageUrl: null, brochurePdfUrl: null, pincode: null, latitude: null, longitude: null,
     estYear: null, ownershipType: "PUBLIC_GOVERNMENT", affiliatedTo: null, approvedBy: [], naacGrade: null,
     nirfRank: null, campusAreaAcres: null, overviewHtml: "", admissionHtml: null, facilitiesJson: null,
@@ -49,7 +56,7 @@ export async function loadApprovalCollege(requestId: string, sanitizeContent = t
         programOverviewHtml: row.programOverviewHtml ?? null, programAdmissionHtml: row.programAdmissionHtml ?? null, programPlacementHtml: row.programPlacementHtml ?? null,
         specialization: row.specialization, totalFeesInr: row.totalFeesInr ?? null, publishedFeeInr: row.publishedFeeInr ?? null, publishedCreditFeeInr: row.publishedCreditFeeInr ?? null, feeBasis: row.feeBasis ?? null, feeAcademicYear: row.feeAcademicYear ?? null, feeSourceUrl: row.feeSourceUrl ?? null,
         firstYearFeesInr: row.firstYearFeesInr ?? null, hostelFeesYearlyInr: row.hostelFeesYearlyInr ?? null,
-        intakeSeats: row.intakeSeats ?? null, acceptedExamSlugs: row.acceptedExamSlugs,
+        intakeSeats: row.intakeSeats ?? null, availableSeats: null, academicSession: null, isVisible: true, acceptedExamSlugs: row.acceptedExamSlugs,
         eligibilityCriteria: { min_12th_pct: row.minimumClass12Percent ?? null, description: row.eligibilityDescription ?? null },
         syllabusPdfUrl: row.syllabusPdfUrl ?? null,
         course: row.courseName ? { id: row.clientId, slug: "preview", fullName: row.courseName, degree: row.degree!, stream: row.stream!, durationYrs: row.durationYrs ?? null, level: row.level! } : catalog.find(course => course.id === row.courseId)!,
@@ -61,6 +68,7 @@ export async function loadApprovalCollege(requestId: string, sanitizeContent = t
       })).filter(row => row.course) as ApprovalCollege["courses"];
       college.placements = draft.placements.map((row, index) => ({
         ...row, photoUrls: row.photoUrls || [], id: `preview-placement-${index}`, collegeId: college.id,
+        courseName: null, totalGraduating: null, eligibleStudents: null, participatingStudents: null, uniquePlaced: null, domesticHighestInr: null, internationalHighestInr: null, reportPdfUrl: null,
         highestPackageInr: row.highestPackageInr == null ? null : BigInt(row.highestPackageInr), averagePackageInr: row.averagePackageInr == null ? null : BigInt(row.averagePackageInr),
         medianPackageInr: row.medianPackageInr == null ? null : BigInt(row.medianPackageInr), placementPercentage: row.placementPercentage ?? null, sourceUrl: row.sourceUrl ?? null, sourceNote: row.sourceNote ?? null, totalOffers: row.totalOffers ?? null,
       }));

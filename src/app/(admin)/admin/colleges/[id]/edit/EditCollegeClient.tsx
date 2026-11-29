@@ -8,6 +8,7 @@ import { CollegeQuestionsEditor } from "@/components/admin/CollegeQuestionsEdito
 import { CollegeReviewSection } from "@/components/admin/CollegeReviewSection";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import { CollegeSeoPreview } from "@/components/admin/CollegeSeoPreview";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -608,6 +609,15 @@ export function EditCollegeClient({ college, approvalRequest }: EditCollegeClien
                 className="w-full p-3 border rounded-lg bg-background outline-hidden focus:border-primary"
               />
             </div>
+
+            <CollegeSeoPreview
+              name={name}
+              slug={slug}
+              city={city}
+              state={state}
+              metaTitle={metaTitle}
+              metaDescription={metaDescription}
+            />
 
             {/* Publish Toggle */}
             <div className="p-4 rounded-xl border bg-muted/20 flex items-center justify-between">

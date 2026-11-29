@@ -652,8 +652,8 @@ export async function validateRow(
             : null;
   }
   if (!existing) {
-    profile.slug ||= slugifyCollegeName(
-      `${values.name || ""}-${values.city || ""}`,
+    profile.slug = slugifyCollegeName(
+      String(profile.slug || `${values.name || ""}-${values.city || ""}`),
     );
     profile.overviewHtml ??= "";
     profile.isPublished ??= false;
