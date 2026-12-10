@@ -352,6 +352,7 @@ export async function validateRow(
   decision: Decision | undefined,
   options: ImportOptions,
   catalog: Catalog,
+  virtualExisting?: Catalog["colleges"][number],
 ) {
   const values = mapValues(raw, mapping),
     errors: string[] = [],
@@ -360,14 +361,32 @@ export async function validateRow(
     /^sample$/i.test(values.sample || "") ||
     /^sample\s*[—-]/i.test(values.name || "");
   const candidates = findDuplicates(values, catalog);
-  const choice: Decision = decision || {
-    action: sample ? "skip" : candidates.length ? "skip" : "create",
-  };
+  let autoChoice: Decision;
+  if (sample) {
+    autoChoice = { action: "skip" };
+  } else if (candidates.length > 0) {
+    const exactName = candidates.find(
+      (c) => normalize(c.name) === normalize(values.name || ""),
+    );
+    const strong = candidates.find((c) => c.confidence === "strong");
+    const clearMatch =
+      exactName ||
+      strong ||
+      (candidates.length === 1 ? candidates[0] : undefined);
+    autoChoice =
+      clearMatch && options.allowUpdates
+        ? { action: "update", targetId: clearMatch.id, confirmed: true }
+        : { action: "skip" };
+  } else {
+    autoChoice = { action: "create" };
+  }
+  const choice: Decision = decision || autoChoice;
   const existing =
     choice.action === "update"
       ? catalog.colleges.find((c) => c.id === choice.targetId)
       : undefined;
-  const images = sample ? [] : planImages(values, existing, options.replaceImages);
+  const baseCollege = existing ?? virtualExisting;
+  const images = sample ? [] : planImages(values, baseCollege, options.replaceImages);
   const profile: Record<string, any> = {},
     programmes: ReturnType<typeof normalizeProgramme>[] = [],
     cutoffs: any[] = [],
@@ -518,17 +537,48 @@ export async function validateRow(
       : values.ownershipType;
   }
   if (values.approvedBy)
-    check("Approvals", () => (profile.approvedBy = list(values.approvedBy)));
+    check("Approvals", () => {
+      const incoming = list(values.approvedBy);
+      if (!baseCollege?.approvedBy?.length) {
+        profile.approvedBy = incoming;
+      } else {
+        const merged = [...baseCollege.approvedBy];
+        const seenNorm = new Set(merged.map((v) => normalize(v)));
+        for (const item of incoming) {
+          if (!seenNorm.has(normalize(item))) {
+            seenNorm.add(normalize(item));
+            merged.push(item);
+          }
+        }
+        profile.approvedBy = merged;
+      }
+    });
   for (const key of [
     "overviewHtml",
     "admissionHtml",
     "hostelInfo",
     "scholarshipInfo",
-  ])
-    if (values[key]) profile[key] = safeHtml(values[key]);
+  ] as const)
+    if (values[key]) {
+      const nextHtml = safeHtml(values[key]);
+      const prevHtml = String(baseCollege?.[key] || "");
+      if (prevHtml.trim()) {
+        const strip = (html: string) =>
+          normalize(html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " "));
+        const normPrev = strip(prevHtml);
+        const normNext = strip(nextHtml);
+        if (!normNext || normPrev.includes(normNext)) {
+          profile[key] = prevHtml;
+        } else {
+          profile[key] = `${prevHtml}\n${nextHtml}`;
+        }
+      } else {
+        profile[key] = nextHtml;
+      }
+    }
   if (values.highlights)
     profile.overviewHtml = contentSection(
-      profile.overviewHtml ?? existing?.overviewHtml ?? "",
+      profile.overviewHtml ?? baseCollege?.overviewHtml ?? "",
       "highlights",
       "Highlights",
       safeHtml(values.highlights),
@@ -545,22 +595,29 @@ export async function validateRow(
             ? `<p><a href="${safeUrl(values[key]).replace(/"/g, "&quot;")}">Official admission page</a></p>`
             : safeHtml(values[key]);
         profile.admissionHtml = contentSection(
-          profile.admissionHtml ?? existing?.admissionHtml ?? "",
+          profile.admissionHtml ?? baseCollege?.admissionHtml ?? "",
           key,
           label,
           content,
         );
       });
-  let facilities: string[] =
-    !values.facilities && Array.isArray(existing?.facilitiesJson)
-      ? existing.facilitiesJson.filter(
-          (value): value is string => typeof value === "string",
-        )
-      : [];
-  let facilitiesChanged = Boolean(values.facilities);
+  let facilities: string[] = Array.isArray(baseCollege?.facilitiesJson)
+    ? baseCollege.facilitiesJson.filter(
+        (value): value is string => typeof value === "string",
+      )
+    : [];
+  let facilitiesChanged = false;
   if (values.facilities)
     check("Facilities", () => {
-      facilities = list(values.facilities);
+      const incoming = list(values.facilities);
+      const seenNorm = new Set(facilities.map((v) => normalize(v)));
+      for (const item of incoming) {
+        if (!seenNorm.has(normalize(item))) {
+          seenNorm.add(normalize(item));
+          facilities.push(item);
+          facilitiesChanged = true;
+        }
+      }
     });
   for (const [key, label] of [
     ["library", "Library"],
@@ -578,23 +635,37 @@ export async function validateRow(
     facilities.push(`${label}: ${values[key]}`);
   }
   if (facilitiesChanged) profile.facilitiesJson = facilities;
-  for (const key of ["faqsJson", "qnaJson"])
+  for (const key of ["faqsJson", "qnaJson"] as const)
     if (values[key])
-      check(
-        key,
-        () =>
-          (profile[key] = z
-            .array(
-              z
-                .object({
-                  question: z.string().trim().min(1),
-                  answer: z.string().trim().min(1),
-                })
-                .strict(),
-            )
-            .max(100)
-            .parse(JSON.parse(values[key]))),
-      );
+      check(key, () => {
+        const incoming = z
+          .array(
+            z
+              .object({
+                question: z.string().trim().min(1),
+                answer: z.string().trim().min(1),
+              })
+              .strict(),
+          )
+          .max(100)
+          .parse(JSON.parse(values[key]));
+        const prevRaw = Array.isArray(baseCollege?.[key])
+          ? (baseCollege[key] as Array<{ question: string; answer: string }>)
+          : [];
+        if (prevRaw.length) {
+          const merged = [...prevRaw];
+          const seenQ = new Set(merged.map((f) => normalize(f.question)));
+          for (const faq of incoming) {
+            if (!seenQ.has(normalize(faq.question))) {
+              seenQ.add(normalize(faq.question));
+              merged.push(faq);
+            }
+          }
+          profile[key] = merged;
+        } else {
+          profile[key] = incoming;
+        }
+      });
   for (const key of ["isPublished", "showInNavbar"])
     if (values[key]) check(key, () => (profile[key] = boolean(values[key])));
   if (options.publishOnImport) {
@@ -651,7 +722,7 @@ export async function validateRow(
             ? ""
             : null;
   }
-  if (!existing) {
+  if (!baseCollege) {
     profile.slug = slugifyCollegeName(
       String(profile.slug || `${values.name || ""}-${values.city || ""}`),
     );
@@ -664,13 +735,13 @@ export async function validateRow(
   }
   check("College", () => {
     const validated = CollegeCreateSchema.parse({
-      ...existing,
-      faqsJson: existing?.faqsJson ?? undefined,
+      ...baseCollege,
+      faqsJson: baseCollege?.faqsJson ?? undefined,
       ...profile,
       initialBlog: undefined,
       onboardingData: undefined,
     });
-    if (!existing) Object.assign(profile, validated);
+    if (!baseCollege) Object.assign(profile, validated);
   });
   if (values.programmes)
     check("Programmes JSON", () => {
@@ -694,7 +765,7 @@ export async function validateRow(
       degree: p.degree!,
       specialization: p.specialization,
     })),
-    ...(existing?.courses || [])
+    ...(baseCollege?.courses || [])
       .filter(
         (c) =>
           !programmes.some(
@@ -854,7 +925,7 @@ export async function validateRow(
       if (
         blog.publish &&
         (!options.allowPublish ||
-          !(profile.isPublished ?? existing?.isPublished))
+          !(profile.isPublished ?? baseCollege?.isPublished))
       )
         throw new Error(
           "Publishing a blog requires publication confirmation and a published college.",
@@ -862,7 +933,7 @@ export async function validateRow(
     });
   for (const programme of programmes)
     if (
-      (existing?.courses.filter(
+      (baseCollege?.courses.filter(
         (c) =>
           programmeKey(c.course.degree, c.specialization) ===
           programmeKey(programme.degree!, programme.specialization),
@@ -872,7 +943,7 @@ export async function validateRow(
         `Existing programme ${programme.ref} has duplicate saved entries. Resolve those in the college editor before updating it.`,
       );
   const programmeUpdates = programmes.filter((p) =>
-    existing?.courses.some(
+    baseCollege?.courses.some(
       (c) =>
         programmeKey(c.course.degree, c.specialization) ===
         programmeKey(p.degree!, p.specialization),
@@ -890,7 +961,7 @@ export async function validateRow(
       `${ignoredValues} populated cell(s) are in ignored columns. Review Column mapping if you want to import them.`,
     );
   return {
-    name: values.name || existing?.name || "(unnamed)",
+    name: values.name || baseCollege?.name || "(unnamed)",
     sample: false,
     choice,
     candidates,

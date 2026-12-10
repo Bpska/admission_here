@@ -919,3 +919,24 @@ model CollegeDocument {
   college      College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
   @@index([collegeId, isPublic])
 }
+
+model HeroSlide {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  uploaderId String?  @db.Uuid
+  sortOrder  Int      @default(1)
+  title      String?  @db.VarChar(160)
+  mimeType   String
+  size       Int
+  data       Bytes
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model HeroSliderConfig {
+  id              String   @id @default("default")
+  intervalSeconds Int      @default(5)
+  updatedAt       DateTime @updatedAt
+}

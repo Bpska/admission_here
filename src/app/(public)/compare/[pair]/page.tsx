@@ -141,7 +141,7 @@ export default async function CollegeComparisonPage({ params }: ComparePageProps
                 <td className="p-4 font-bold text-muted-foreground">NAAC Grade</td>
                 {colleges.map((c) => (
                   <td key={c.id} className="p-4 font-semibold text-emerald-600">
-                    {c.naacGrade || "A+"}
+                    {c.naacGrade || "—"}
                   </td>
                 ))}
               </tr>
@@ -161,7 +161,7 @@ export default async function CollegeComparisonPage({ params }: ComparePageProps
                 <td className="p-4 font-bold text-muted-foreground">Established Year</td>
                 {colleges.map((c) => (
                   <td key={c.id} className="p-4">
-                    {c.estYear || "N/A"}
+                    {c.estYear || "—"}
                   </td>
                 ))}
               </tr>
@@ -171,7 +171,7 @@ export default async function CollegeComparisonPage({ params }: ComparePageProps
                 <td className="p-4 font-bold text-muted-foreground">Average CTC</td>
                 {colleges.map((c) => (
                   <td key={c.id} className="p-4 font-extrabold text-sm text-emerald-600">
-                    {c.placements[0] ? formatInr(c.placements[0].averagePackageInr) : "₹14.2 Lakh"}
+                    {c.placements[0]?.averagePackageInr != null ? formatInr(c.placements[0].averagePackageInr) : "—"}
                   </td>
                 ))}
               </tr>
@@ -181,7 +181,7 @@ export default async function CollegeComparisonPage({ params }: ComparePageProps
                 <td className="p-4 font-bold text-muted-foreground">Highest Domestic CTC</td>
                 {colleges.map((c) => (
                   <td key={c.id} className="p-4 font-bold">
-                    {c.placements[0] ? formatInr(c.placements[0].highestPackageInr) : "₹83.0 Lakh"}
+                    {c.placements[0]?.highestPackageInr != null ? formatInr(c.placements[0].highestPackageInr) : "—"}
                   </td>
                 ))}
               </tr>
@@ -191,17 +191,17 @@ export default async function CollegeComparisonPage({ params }: ComparePageProps
                 <td className="p-4 font-bold text-muted-foreground">Placement Percentage</td>
                 {colleges.map((c) => (
                   <td key={c.id} className="p-4 font-semibold text-blue-600">
-                    {c.placements[0] ? `${c.placements[0].placementPercentage}%` : "92%"}
+                    {c.placements[0]?.placementPercentage != null ? `${c.placements[0].placementPercentage}%` : "—"}
                   </td>
                 ))}
               </tr>
 
               {/* Tuition Fees */}
               <tr className="hover:bg-muted/10">
-                <td className="p-4 font-bold text-muted-foreground">B.Tech Tuition Fees</td>
+                <td className="p-4 font-bold text-muted-foreground">Featured Course Fees</td>
                 {colleges.map((c) => (
                   <td key={c.id} className="p-4 font-bold text-primary">
-                    {c.courses[0] ? formatInr(c.courses[0].totalFeesInr) : "Check Courses"}
+                    {c.courses[0]?.totalFeesInr != null ? formatInr(c.courses[0].totalFeesInr) : "—"}
                   </td>
                 ))}
               </tr>

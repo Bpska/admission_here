@@ -3,6 +3,7 @@ import { programKey } from "@/lib/college-programs";
 import { db } from "@/lib/db";
 import { CollegeCard } from "@/components/public/CollegeCard";
 import { FacetedFilterSidebar } from "@/components/public/FacetedFilterSidebar";
+import { PublicCollegesSearchBar } from "@/components/public/PublicCollegesSearchBar";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { constructSeoMetadata } from "@/lib/seo/metadata";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -24,6 +25,7 @@ interface CollegesPageProps {
     course?: string;
     level?: string;
     state?: string;
+    district?: string;
     ownership?: string;
     maxFees?: string;
     page?: string;
@@ -86,6 +88,7 @@ export default async function CollegesDirectoryPage({
   // Determine stream and state from URL path segments or query parameters
   let targetStream = sParams.stream || sParams.course || "";
   let targetState = sParams.state || "";
+  const targetDistrict = sParams.district?.trim() || "";
   let targetLevel = sParams.level || "";
 
   if (filters.length === 1) {
@@ -135,6 +138,27 @@ export default async function CollegesDirectoryPage({
 
   if (targetState) {
     whereClause.state = { contains: targetState, mode: "insensitive" };
+  }
+
+  const districtFilterClause: Prisma.CollegeWhereInput | undefined = targetDistrict
+    ? {
+        OR: [
+          { district: { equals: targetDistrict, mode: "insensitive" } },
+          {
+            AND: [
+              { OR: [{ district: null }, { district: "" }] },
+              { city: { equals: targetDistrict, mode: "insensitive" } },
+            ],
+          },
+        ],
+      }
+    : undefined;
+
+  if (districtFilterClause) {
+    whereClause.AND = [
+      ...(Array.isArray(whereClause.AND) ? whereClause.AND : whereClause.AND ? [whereClause.AND] : []),
+      districtFilterClause,
+    ];
   }
 
   if (sParams.ownership && isCollegeOwnershipType(sParams.ownership)) {
@@ -193,6 +217,7 @@ export default async function CollegesDirectoryPage({
         { navbarFilter: null, navbarCategory: selectedFilter.category, navbarSection: { in: legacySections } },
       ],
       ...(targetState ? { state: whereClause.state } : {}),
+      ...(districtFilterClause ? { AND: [districtFilterClause] } : {}),
       ownershipType: whereClause.ownershipType,
       ...(query && query !== intrinsicQuery ? { AND: whereClause.AND } : {}),
       ...(sParams.maxFees || sParams.level ? { courses: { some: {
@@ -207,28 +232,49 @@ export default async function CollegesDirectoryPage({
     directoryWhere = { AND: [directoryWhere, { courses: whereClause.courses }] };
   }
 
-  const colleges = await db.college.findMany({
-    where: directoryWhere,
-    orderBy: [{ nirfRank: "asc" }, { ratingOverall: "desc" }, { name: "asc" }, { id: "asc" }],
-    include: {
-      courses: {
-        where: whereClause.courses?.some,
-        include: { course: true },
-        orderBy: { totalFeesInr: "asc" },
-        take: 1,
+  const [colleges, streamRows, locationRows] = await Promise.all([
+    db.college.findMany({
+      where: directoryWhere,
+      orderBy: [{ nirfRank: "asc" }, { ratingOverall: "desc" }, { name: "asc" }, { id: "asc" }],
+      include: {
+        courses: {
+          where: whereClause.courses?.some,
+          include: { course: true },
+          orderBy: { totalFeesInr: "asc" },
+          take: 1,
+        },
+        placements: {
+          take: 1,
+          orderBy: { batchYear: "desc" },
+        },
       },
-      placements: {
-        take: 1,
-        orderBy: { batchYear: "desc" },
-      },
-    },
-  });
+    }),
+    db.course.findMany({
+      where: { offerings: { some: { college: { isPublished: true } } } },
+      select: { stream: true },
+      distinct: ["stream"],
+      orderBy: { stream: "asc" },
+    }),
+    db.college.findMany({
+      where: { isPublished: true },
+      select: { state: true, district: true, city: true },
+      orderBy: { state: "asc" },
+    }),
+  ]);
+  const availableStreams = streamRows.map((r) => r.stream).filter(Boolean);
+  const availableStates = Array.from(new Set(locationRows.map((r) => r.state.trim()).filter(Boolean))).sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const locations = locationRows
+    .map((r) => ({ state: r.state.trim(), district: (r.district?.trim() || r.city?.trim() || "") }))
+    .filter((l) => l.state && l.district);
 
   const breadcrumbs = [
     { label: "Colleges", href: "/colleges" },
     ...(selectedFilter?.custom ? [{ label: selectedFilter.label, href: selectedFilter.href }] : []),
     ...(targetStream ? [{ label: targetStream, href: `/colleges/${targetStream}` }] : []),
     ...(targetState ? [{ label: targetState }] : []),
+    ...(targetDistrict ? [{ label: targetDistrict }] : []),
   ];
 
   return (
@@ -244,7 +290,7 @@ export default async function CollegesDirectoryPage({
       <div className="mb-6">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground capitalize">
           {selectedFilter && (!query || query === new URL(selectedFilter.href, "https://local.invalid").searchParams.get("q")) ? selectedFilter.label : query ? `Search results for “${query}”` : targetStream ? `Top ${targetStream} Colleges` : "Discover Top Colleges in India"}{" "}
-          {targetState ? `in ${targetState}` : ""}
+          {targetDistrict && targetState ? `in ${targetDistrict}, ${targetState}` : targetDistrict ? `in ${targetDistrict}` : targetState ? `in ${targetState}` : ""}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1">
           Showing {colleges.length} published {colleges.length === 1 ? "college" : "colleges"}.
@@ -254,11 +300,25 @@ export default async function CollegesDirectoryPage({
       <div className="flex flex-col lg:flex-row gap-8 items-start">
         {/* Faceted Sidebar */}
         <Suspense fallback={<div className="w-full lg:w-64 h-96 bg-muted/20 animate-pulse rounded-xl" />}>
-          <FacetedFilterSidebar />
+          <FacetedFilterSidebar
+            availableStreams={availableStreams}
+            availableStates={availableStates}
+            locations={locations}
+            initialState={targetState}
+          />
         </Suspense>
 
         {/* Results Grid */}
         <div className="flex-1 min-w-0">
+          <Suspense fallback={null}>
+            <PublicCollegesSearchBar
+              locations={locations}
+              initialQuery={query}
+              initialState={targetState}
+              initialDistrict={targetDistrict}
+              pathStream={filters.length > 0 ? targetStream : ""}
+            />
+          </Suspense>
           {colleges.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {colleges.map((c) => (

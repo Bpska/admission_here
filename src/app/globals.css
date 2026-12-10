@@ -240,3 +240,23 @@ body {
 .blog-prose figure { max-width: 100%; margin: 1.25rem 0; }
 .blog-prose figcaption { margin-top: 0.5rem; font-size: 0.875rem; color: hsl(var(--muted-foreground)); text-align: center; }
 .blog-prose :is(h2, h3), #blog-comments { scroll-margin-top: 7rem; }
+
+/* === Floating AI Counselor Animations === */
+@keyframes ai-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes ai-halo {
+  0% { transform: scale(0.95); opacity: 0.65; }
+  75% { transform: scale(1.48); opacity: 0; }
+  100% { transform: scale(1.48); opacity: 0; }
+}
+
+.ai-float-orb {
+  animation: ai-float 3.2s ease-in-out infinite;
+}
+
+.ai-halo-ring {
+  animation: ai-halo 2.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}

@@ -6,14 +6,18 @@ import { Compass, BookOpen, Layers, Newspaper, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { AiCounselorDrawer } from "../ai/AiCounselorDrawer";
 
-export function MobileBottomNav() {
+import type { PublicExamSummary } from "@/lib/public-site-data";
+
+export function MobileBottomNav({ firstExamSlug, exams = [] }: { firstExamSlug?: string | null; exams?: PublicExamSummary[] }) {
   const pathname = usePathname();
   const [counselorOpen, setCounselorOpen] = useState(false);
 
   const navLinks = [
     { label: "Colleges", href: "/colleges", icon: Compass },
-    { label: "Exams", href: "/exams/jee-main", icon: BookOpen },
-    { label: "Predictor", href: "/college-predictor/jee-main", icon: Layers },
+    ...(firstExamSlug ? [
+      { label: "Exams", href: `/exams/${firstExamSlug}`, icon: BookOpen },
+      { label: "Predictor", href: `/college-predictor/${firstExamSlug}`, icon: Layers },
+    ] : []),
     { label: "News", href: "/blog", icon: Newspaper },
   ];
 
@@ -53,7 +57,7 @@ export function MobileBottomNav() {
         </button>
       </div>
 
-      <AiCounselorDrawer open={counselorOpen} onClose={() => setCounselorOpen(false)} />
+      <AiCounselorDrawer open={counselorOpen} onClose={() => setCounselorOpen(false)} exams={exams} />
     </>
   );
 }

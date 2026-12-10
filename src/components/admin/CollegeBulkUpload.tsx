@@ -429,8 +429,9 @@ export function CollegeBulkUpload({ initialId }: { initialId?: string }) {
         <div>
           <h1 className="text-2xl font-extrabold">Bulk upload colleges</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            One worksheet. One row per college. Add multiple programmes using
-            JSON, without college or course IDs.
+            Upload one worksheet with single or multiple rows per college.
+            Matching college names automatically merge new courses and details
+            into the existing college instead of skipping.
           </p>
         </div>
         <Link href="/admin/colleges" className={button}>
@@ -471,8 +472,10 @@ export function CollegeBulkUpload({ initialId }: { initialId?: string }) {
           <p>
             The upload form is set to publish selected colleges when you confirm
             the import. Turn off that option to save new colleges as Draft.
-            Uploading a file only creates a preview. Blank cells preserve
-            existing values, and completed rows cannot be imported again.
+            Uploading a file creates a preview where matching college names
+            automatically merge new courses and non-blank details into the
+            existing record. Blank cells preserve existing values, and completed
+            rows cannot be imported again.
           </p>
         </div>
       </details>
@@ -844,8 +847,9 @@ export function CollegeBulkUpload({ initialId }: { initialId?: string }) {
                   }))
                 }
               />
-              Allow updates to existing colleges. Supplied fields and matching
-              linked records may change; blank fields are preserved.
+              Allow merging and updates into existing colleges. Matching college
+              names automatically merge new courses and non-blank details; blank
+              fields are preserved.
             </label>
             <label className="flex items-start gap-3 text-sm">
               <input
@@ -1003,7 +1007,7 @@ export function CollegeBulkUpload({ initialId }: { initialId?: string }) {
                               Skip existing college / this row
                             </option>
                             <option value="update">
-                              Update existing college
+                              Merge / update existing college
                             </option>
                             {!job.options.imageOnly && <option value="create">Create new college</option>}
                           </select>

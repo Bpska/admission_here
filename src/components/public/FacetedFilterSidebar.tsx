@@ -8,11 +8,15 @@ import { Filter, RotateCcw, ChevronDown, ChevronUp, SlidersHorizontal } from "lu
 interface FacetedFilterSidebarProps {
   availableStreams?: string[];
   availableStates?: string[];
+  locations?: { state: string; district: string }[];
+  initialState?: string;
 }
 
 export function FacetedFilterSidebar({
-  availableStreams = ["Engineering", "Management", "Computer Applications", "MCA", "MBA", "BBA", "BCA", "Diploma", "Medical", "Law"],
-  availableStates = ["Odisha", "Maharashtra", "Delhi", "Rajasthan", "Gujarat"],
+  availableStreams = [],
+  availableStates = [],
+  locations = [],
+  initialState = "",
 }: FacetedFilterSidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -21,9 +25,21 @@ export function FacetedFilterSidebar({
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const currentStream = searchParams.get("stream") || "";
-  const currentState = searchParams.get("state") || "";
+  const currentState = searchParams.get("state") || initialState || "";
+  const currentDistrict = searchParams.get("district") || "";
   const currentOwnership = searchParams.get("ownership") || "";
   const currentMaxFees = searchParams.get("maxFees") || "";
+
+  const availableDistricts = Array.from(
+    new Set(
+      (currentState
+        ? locations.filter((l) => l.state.trim().toLowerCase() === currentState.trim().toLowerCase())
+        : locations
+      )
+        .map((l) => l.district.trim())
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
 
   const updateFilter = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -32,6 +48,20 @@ export function FacetedFilterSidebar({
     } else {
       params.delete(key);
     }
+    if (key === "state") {
+      const stateLower = value.trim().toLowerCase();
+      const validDistricts = new Set(
+        (stateLower
+          ? locations.filter((l) => l.state.trim().toLowerCase() === stateLower)
+          : locations
+        )
+          .map((l) => l.district.trim().toLowerCase())
+          .filter(Boolean),
+      );
+      if (currentDistrict && !validDistricts.has(currentDistrict.trim().toLowerCase())) {
+        params.delete("district");
+      }
+    }
     router.push(`${directoryPath}?${params.toString()}`);
   };
 
@@ -39,7 +69,7 @@ export function FacetedFilterSidebar({
     router.push(directoryPath);
   };
 
-  const activeFilterCount = [currentStream, currentState, currentOwnership, currentMaxFees].filter(Boolean).length;
+  const activeFilterCount = [currentStream, currentState, currentDistrict, currentOwnership, currentMaxFees].filter(Boolean).length;
   const hasActiveFilters = activeFilterCount > 0;
 
   return (
@@ -84,6 +114,7 @@ export function FacetedFilterSidebar({
       {/* Filter Options (Always visible on lg, collapsible on mobile) */}
       <div className={`space-y-5 ${mobileExpanded ? "block" : "hidden lg:block"}`}>
         {/* Stream Filter */}
+        {availableStreams.length > 0 && (
         <div className="space-y-2">
           <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
             Stream / Discipline
@@ -108,8 +139,10 @@ export function FacetedFilterSidebar({
             ))}
           </div>
         </div>
+        )}
 
         {/* State Filter */}
+        {availableStates.length > 0 && (
         <div className="space-y-2 border-t pt-4">
           <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
             State / Location
@@ -134,6 +167,35 @@ export function FacetedFilterSidebar({
             ))}
           </div>
         </div>
+        )}
+
+        {/* District Filter */}
+        {availableDistricts.length > 0 && (
+        <div className="space-y-2 border-t pt-4">
+          <label className="text-xs font-bold text-foreground uppercase tracking-wider block">
+            District / City
+          </label>
+          <div className="grid grid-cols-2 sm:grid-cols-1 gap-1.5 text-xs">
+            {availableDistricts.map((dist) => (
+              <label
+                key={dist}
+                className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors p-1 rounded hover:bg-muted/40"
+              >
+                <input
+                  type="radio"
+                  name="districtFilter"
+                  checked={currentDistrict.toLowerCase() === dist.toLowerCase()}
+                  onChange={() =>
+                    updateFilter("district", currentDistrict.toLowerCase() === dist.toLowerCase() ? "" : dist)
+                  }
+                  className="text-primary focus:ring-primary rounded"
+                />
+                <span className="truncate">{dist}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        )}
 
         {/* Ownership Type */}
         <div className="space-y-2 border-t pt-4">

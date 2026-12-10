@@ -11,6 +11,7 @@ import {
   Decision,
   ImportOptions,
   Plan,
+  findDuplicates,
   loadCatalog,
   mapValues,
   programmeKey,
@@ -75,41 +76,184 @@ const message = (e: unknown) =>
     : e instanceof Error
       ? e.message
       : "Import failed. Revalidate this row and retry.";
+type WorkingCollege = Catalog["colleges"][number];
+
+function buildWorkingCourse(
+  programme: Plan["programmes"][number],
+): WorkingCollege["courses"][number] {
+  return {
+    ...programme,
+    id: `virtual-course:${programme.ref}`,
+    collegeId: "virtual-college",
+    courseId: programme.courseId || "virtual-course",
+    specialization: programme.specialization || null,
+    course: {
+      id: programme.courseId || "virtual-course",
+      slug: "",
+      degree: programme.degree || "",
+      fullName: programme.courseName || programme.degree || "",
+      stream: programme.stream || "ENGINEERING",
+      durationYrs: programme.durationYrs ?? 4,
+      level: programme.level || "UG",
+      description: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  } as unknown as WorkingCollege["courses"][number];
+}
+
+function mergePlanIntoCollege(
+  target: WorkingCollege,
+  plan: Plan,
+): WorkingCollege {
+  const nextProfile = { ...plan.profile };
+  delete nextProfile.initialBlog;
+  delete nextProfile.onboardingData;
+  const next = { ...target, ...nextProfile } as WorkingCollege;
+  const existingCourses = [...(target.courses || [])];
+  for (const programme of plan.programmes) {
+    const key = programmeKey(programme.degree!, programme.specialization);
+    const idx = existingCourses.findIndex(
+      (c) => programmeKey(c.course.degree, c.specialization) === key,
+    );
+    const virtualCourse = buildWorkingCourse(programme);
+    if (idx >= 0) {
+      existingCourses[idx] = {
+        ...existingCourses[idx],
+        ...virtualCourse,
+        course: { ...existingCourses[idx].course, ...virtualCourse.course },
+      };
+    } else {
+      existingCourses.push(virtualCourse);
+    }
+  }
+  next.courses = existingCourses;
+  return next;
+}
+
+function createVirtualCollege(plan: Plan): WorkingCollege {
+  const base = {
+    id: "virtual-college",
+    slug: "",
+    name: "",
+    city: "",
+    state: "",
+    ownershipType: "PUBLIC_GOVERNMENT",
+    approvedBy: [],
+    overviewHtml: "",
+    isPublished: false,
+    ...plan.profile,
+    courses: [],
+  } as unknown as WorkingCollege;
+  return mergePlanIntoCollege(base, plan);
+}
+
+function findAutoMergeTarget(
+  values: Record<string, string>,
+  catalog: Catalog,
+) {
+  const candidates = findDuplicates(values, catalog);
+  if (!candidates.length) return undefined;
+  const nameNorm = normalize(values.name || "");
+  return (
+    candidates.find((c) => nameNorm && normalize(c.name) === nameNorm) ??
+    candidates.find((c) => c.confidence === "strong") ??
+    (candidates.length === 1 ? candidates[0] : undefined)
+  );
+}
+
 export async function previewRows(
   rows: { rowNumber: number; raw: string[]; decision?: Decision }[],
   mapping: Record<string, string>,
   options: ImportOptions,
   catalog: Catalog,
 ) {
-  const seen = new Set<string>();
-  const output = [];
-  for (const row of rows) {
+  const workingColleges = [...catalog.colleges];
+  const workingCatalog: Catalog = { ...catalog, colleges: workingColleges };
+  const inFileByTargetId = new Map<string, number>();
+  const inFileByIdentity = new Map<
+    string,
+    { rowNumber: number; college: WorkingCollege }
+  >();
+  const inFileByName = new Map<
+    string,
+    { rowNumber: number; college: WorkingCollege }
+  >();
+  const sortedRows = [...rows].sort((a, b) => a.rowNumber - b.rowNumber);
+  const byRowNumber = new Map<
+    number,
+    {
+      rowNumber: number;
+      raw: string[];
+      decision: Decision;
+      preview: Plan;
+    }
+  >();
+
+  for (const row of sortedRows) {
+    const values = mapValues(row.raw, mapping);
+    const nameKey = normalize(values.name || "");
+    const cityKey = normalize(values.city || "");
+    const stateKey = normalize(values.state || "");
+    const identity = [nameKey, cityKey, stateKey].join("|");
+    const isExplicitSkip = row.decision?.action === "skip";
+    const priorVirtual =
+      !isExplicitSkip && (!row.decision || row.decision.action === "create")
+        ? (cityKey && stateKey
+            ? inFileByIdentity.get(identity)
+            : undefined) ?? (nameKey ? inFileByName.get(nameKey) : undefined)
+        : undefined;
+
     const plan = await validateRow(
       row.raw,
       mapping,
       row.decision,
       options,
-      catalog,
+      workingCatalog,
+      priorVirtual?.college,
     );
+
     if (!plan.sample && plan.choice.action !== "skip") {
-      const values = mapValues(row.raw, mapping);
-      const identity =
-        plan.choice.action === "update"
-          ? `id:${plan.choice.targetId}`
-          : [
-              normalize(values.name || ""),
-              normalize(values.city || ""),
-              normalize(values.state || ""),
-            ].join("|");
-      if (seen.has(identity))
-        plan.errors.push(
-          "This college appears more than once in the file. Combine its programmes into one row, or skip the duplicate row.",
+      if (plan.choice.action === "update" && plan.choice.targetId) {
+        const prevRow = inFileByTargetId.get(plan.choice.targetId);
+        if (prevRow !== undefined) {
+          const msg = `Matches row ${prevRow} (${plan.name}) in this file: new courses and non-blank details will be merged.`;
+          if (!plan.warnings.includes(msg)) plan.warnings.push(msg);
+        } else {
+          inFileByTargetId.set(plan.choice.targetId, row.rowNumber);
+        }
+        const idx = workingColleges.findIndex(
+          (c) => c.id === plan.choice.targetId,
         );
-      seen.add(identity);
+        if (idx >= 0) {
+          workingColleges[idx] = mergePlanIntoCollege(
+            workingColleges[idx],
+            plan,
+          );
+        }
+      } else if (priorVirtual) {
+        const msg = `Matches row ${priorVirtual.rowNumber} (${priorVirtual.college.name || plan.name}) in this file: new courses and non-blank details will be merged into the first row's college.`;
+        if (!plan.warnings.includes(msg)) plan.warnings.push(msg);
+        priorVirtual.college = mergePlanIntoCollege(priorVirtual.college, plan);
+      } else {
+        const entry = {
+          rowNumber: row.rowNumber,
+          college: createVirtualCollege(plan),
+        };
+        if (nameKey) inFileByIdentity.set(identity, entry);
+        if (nameKey && !inFileByName.has(nameKey))
+          inFileByName.set(nameKey, entry);
+      }
     }
-    output.push({ ...row, decision: plan.choice, preview: plan });
+
+    byRowNumber.set(row.rowNumber, {
+      ...row,
+      decision: plan.choice,
+      preview: plan,
+    });
   }
-  return output;
+
+  return rows.map((row) => byRowNumber.get(row.rowNumber)!);
 }
 export async function getImport(id: string) {
   await ensureImportSchema();
@@ -159,7 +303,7 @@ export async function createImport(
   await ensureImportSchema();
   // Unknown columns remain visible for manual mapping. Ambiguous alias mapping needs correction first.
   const options = {
-    allowUpdates: false,
+    allowUpdates: true,
     allowPublish: Boolean(publication.publishOnImport),
     publishOnImport: Boolean(publication.publishOnImport),
   };
@@ -207,7 +351,7 @@ export async function reviseImport(
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`;
       const job = await tx.collegeImport.findUniqueOrThrow({
         where: { id },
-        include: { rows: true },
+        include: { rows: { orderBy: { rowNumber: "asc" } } },
       });
       if (job.status === "IMPORTING")
         throw new Error(
@@ -511,16 +655,42 @@ async function importOne(id: string, rowId: string) {
   const snapshot = await db.collegeImportRow.findUnique({ where: { id: rowId }, include: { import: true } });
   if (!snapshot || snapshot.importId !== id || snapshot.status !== "PENDING" || snapshot.import.status !== "IMPORTING") return;
   const options = snapshot.import.options as ImportOptions;
-  const decision = snapshot.decision as Decision;
+  let decision = snapshot.decision as Decision;
   const preview = snapshot.preview as unknown as Plan;
-  // Older previews lack image plans. Rebuild only those before trying downloads.
-  const images = preview.images ?? (await validateRow(
-    snapshot.raw as string[], snapshot.import.mapping as Record<string, string>,
-    decision, options, await loadCatalog(db),
-  )).images;
-  const downloads = decision.action === "skip" || preview.errors.length
-    ? new Map()
-    : await prepareImageDownloads(images);
+  // Older previews lack image plans, and subsequent rows for the same college switch to update once the first row creates it.
+  let preflightOptions = options;
+  let preflightImages = preview.images;
+  if (decision.action === "create" || !preflightImages) {
+    const preCatalog = await loadCatalog(db);
+    if (decision.action === "create") {
+      const matched = findAutoMergeTarget(
+        mapValues(
+          snapshot.raw as string[],
+          snapshot.import.mapping as Record<string, string>,
+        ),
+        preCatalog,
+      );
+      if (matched) {
+        decision = { action: "update", targetId: matched.id, confirmed: true };
+        preflightOptions = { ...options, allowUpdates: true };
+      }
+    }
+    if (!preflightImages || decision.action === "update") {
+      preflightImages = (
+        await validateRow(
+          snapshot.raw as string[],
+          snapshot.import.mapping as Record<string, string>,
+          decision,
+          preflightOptions,
+          preCatalog,
+        )
+      ).images;
+    }
+  }
+  const downloads =
+    decision.action === "skip" || preview.errors.length
+      ? new Map()
+      : await prepareImageDownloads(preflightImages);
   for (let attempt = 0; attempt < 3; attempt++)
     try {
       await db.$transaction(
@@ -540,12 +710,39 @@ async function importOne(id: string, rowId: string) {
             job.status !== "IMPORTING"
           )
             return;
+          const jobOptions = job.options as unknown as ImportOptions;
+          const catalog = await loadCatalog(tx);
+          let effectiveDecision = row.decision as unknown as Decision;
+          let effectiveOptions = jobOptions;
+          let mergedFromDuplicate = false;
+          if (effectiveDecision.action === "create") {
+            const values = mapValues(
+              row.raw as string[],
+              job.mapping as Record<string, string>,
+            );
+            const matched = findAutoMergeTarget(values, catalog);
+            if (matched) {
+              const createdInSameJob = await tx.collegeImportRow.findFirst({
+                where: { importId: id, collegeId: matched.id },
+                select: { id: true },
+              });
+              if (jobOptions.allowUpdates || createdInSameJob) {
+                effectiveDecision = {
+                  action: "update",
+                  targetId: matched.id,
+                  confirmed: true,
+                };
+                effectiveOptions = { ...jobOptions, allowUpdates: true };
+                mergedFromDuplicate = true;
+              }
+            }
+          }
           const plan = await validateRow(
             row.raw as string[],
             job.mapping as Record<string, string>,
-            row.decision as unknown as Decision,
-            job.options as unknown as ImportOptions,
-            await loadCatalog(tx),
+            effectiveDecision,
+            effectiveOptions,
+            catalog,
           );
           if (plan.errors.length) throw new Error(plan.errors.join("\n"));
           // Recheck ownership of image fields on the current college under
@@ -573,7 +770,9 @@ async function importOne(id: string, rowId: string) {
               message:
                 plan.choice.action === "skip"
                   ? "Skipped by administrator."
-                  : "Imported successfully.",
+                  : mergedFromDuplicate
+                    ? "Merged into existing college successfully."
+                    : "Imported successfully.",
             },
           });
         },

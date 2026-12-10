@@ -41,7 +41,7 @@ export const CATEGORIES: NavCategory[] = [
           { label: "XAT 2027 Exam", href: "/exams/cat" },
           { label: "MAT Exam Details", href: "/exams/cat" },
           { label: "CAT College Predictor", href: "/college-predictor/cat" },
-          { label: "IIM Cutoff Analysis", href: "/blog/top-10-mba-colleges-in-india-cat-cutoffs-placements" },
+          { label: "IIM Cutoff Analysis", href: "/blog" },
         ],
       },
       {
@@ -78,7 +78,7 @@ export const CATEGORIES: NavCategory[] = [
           { label: "GATE 2027", href: "/exams/gate" },
           { label: "OJEE Engineering", href: "/exams/ojee" },
           { label: "JoSAA Cutoffs Predictor", href: "/college-predictor/jee-main" },
-          { label: "NIT Opening & Closing Ranks", href: "/blog/jee-main-2027-cutoff-analysis-for-top-nits" },
+          { label: "NIT Opening & Closing Ranks", href: "/blog" },
         ],
       },
       {
@@ -112,7 +112,7 @@ export const CATEGORIES: NavCategory[] = [
         title: NAVBAR_COLUMN_TITLES.medical[1],
         items: [
           { label: "NEET UG 2027 Exam", href: "/exams/neet-ug", badge: "Key" },
-          { label: "NEET UG Counseling & Seat Matrix", href: "/blog/neet-ug-2027-counseling-dates-seat-matrix-breakdown" },
+          { label: "NEET UG Counseling & Seat Matrix", href: "/blog" },
           { label: "NEET College Predictor", href: "/college-predictor/neet-ug" },
           { label: "MCC 15% AIQ Cutoffs", href: "/colleges/mbbs" },
         ],
@@ -187,7 +187,7 @@ export const CATEGORIES: NavCategory[] = [
       {
         title: NAVBAR_COLUMN_TITLES.more[2],
         items: [
-          { label: "College Compare Tool", href: "/compare/iit-bombay-vs-nit-rourkela" },
+          { label: "College Compare Tool", href: "/compare" },
           { label: "JEE Main Predictor", href: "/college-predictor/jee-main" },
           { label: "Editorial & Live News", href: "/blog" },
         ],
@@ -238,7 +238,7 @@ export const CATEGORIES: NavCategory[] = [
         items: [
           { label: "JoSAA Counseling 2027 Process", href: "/exams/jee-main" },
           { label: "CSAB Special Rounds", href: "/college-predictor/jee-main" },
-          { label: "MCC NEET Medical Allotment", href: "/blog/neet-ug-2027-counseling-dates-seat-matrix-breakdown" },
+          { label: "MCC NEET Medical Allotment", href: "/blog" },
           { label: "State Quota Seat Matrix", href: "/colleges/b-tech/odisha" },
         ],
       },

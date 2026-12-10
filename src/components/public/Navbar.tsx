@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { CATEGORIES, type SubItem } from "@/lib/navbar-items";
-import { navbarFilterHref, type NavbarFilterOption } from "@/lib/navbar-filters";
+import type { NavCategory } from "@/lib/navbar-items";
+import type { PublicExamSummary } from "@/lib/public-site-data";
 import { useState, useEffect, useRef } from "react";
 import { 
   Search, 
-  Sparkles, 
   Compass, 
   BookOpen, 
   Layers, 
   Menu, 
   X,
+  User,
   UserCheck,
+  MoreVertical,
   Newspaper,
   ChevronRight,
   ChevronDown,
@@ -22,16 +23,14 @@ import {
   MapPin,
   ArrowRight
 } from "lucide-react";
-import { AiCounselorDrawer } from "../ai/AiCounselorDrawer";
 import { AiSearchCommandBar } from "../ai/AiSearchCommandBar";
 import { portalDestination } from "@/lib/portal-navigation";
 import { staffDisplayName } from "@/lib/staff-display";
 
-export function Navbar({ customFilters = [], account }: { customFilters?: NavbarFilterOption[]; account?: { name: string; role: string; designation?: string | null; managedCollegeId?: string | null } | null }) {
-  const categories = CATEGORIES.map(category => ({ ...category, columns: category.columns.map((column, index) => ({ ...column, items: [...column.items, ...customFilters.filter(item => item.category === category.key && item.section === `column_${index + 1}`).map((item): SubItem => ({ label: item.label, href: item.href }))] })) }));
+export function Navbar({ categories = [], exams = [], account }: { categories?: NavCategory[]; exams?: PublicExamSummary[]; account?: { name: string; role: string; designation?: string | null; managedCollegeId?: string | null } | null }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [counselorOpen, setCounselorOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [loginMenuOpen, setLoginMenuOpen] = useState(false);
 
   // Active hover category for the stream bar
   const [activeCategoryKey, setActiveCategoryKey] = useState<string | null>(null);
@@ -40,17 +39,23 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
   const activeCategory = categories.find((c) => c.key === activeCategoryKey);
 
   const navBarRef = useRef<HTMLDivElement>(null);
+  const loginMenuRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on outside click or escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (navBarRef.current && !navBarRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (navBarRef.current && !navBarRef.current.contains(target)) {
         setActiveCategoryKey(null);
+      }
+      if (loginMenuRef.current && !loginMenuRef.current.contains(target)) {
+        setLoginMenuOpen(false);
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setActiveCategoryKey(null);
+        setLoginMenuOpen(false);
         setMobileMenuOpen(false);
       }
     };
@@ -67,15 +72,15 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
       <header ref={navBarRef} className="sticky top-0 z-50 w-full shadow-md">
         {/* Top Header Row: Logo, Search, Action Buttons */}
         <div className="w-full bg-white border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
+          <div className="w-full px-3 sm:px-5 lg:px-6 h-18 sm:h-20 flex items-center justify-between gap-4">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 shrink-0 py-1">
               <Image
                 src="/logo.png"
                 alt="Admission Here Logo"
-                width={220}
-                height={55}
-                className="h-11 sm:h-12 w-auto object-contain transition-transform hover:scale-[1.02]"
+                width={260}
+                height={65}
+                className="h-12 sm:h-14 lg:h-[60px] w-auto object-contain transition-transform hover:scale-[1.02]"
                 priority
               />
             </Link>
@@ -108,25 +113,67 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
                 <Search className="w-5 h-5" />
               </button>
 
-              {/* Free Counseling Button */}
-              <button
-                onClick={() => setCounselorOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg text-white shadow-xs transition-all cursor-pointer active:scale-95 bg-[#C41E1E] hover:bg-[#a81919]"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-                <span className="hidden sm:inline">Free Counseling</span>
-                <span className="sm:hidden">Help</span>
-              </button>
+              {/* 3-Dot Login Menu */}
+              <div ref={loginMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setLoginMenuOpen((prev) => !prev)}
+                  aria-label="Login options"
+                  aria-expanded={loginMenuOpen}
+                  aria-haspopup="menu"
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                    loginMenuOpen
+                      ? "border-[#1a3068] bg-slate-100 text-[#1a3068]"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#1a3068]"
+                  }`}
+                >
+                  <MoreVertical className="w-5 h-5" />
+                </button>
 
-              <Link href={account ? portalDestination(account.role, account.managedCollegeId) : "/login?callbackUrl=%2Fstudent"} title={account ? `Signed in as ${staffDisplayName(account)}` : "Sign in or create an account"} className="text-xs font-bold text-[#1a3068] px-2 py-2">{account ? account.role === "STUDENT" ? "My account" : "Dashboard" : "User login"}</Link>
-              {/* Admin Portal Button */}
-              {(!account || account.role !== "STUDENT") && <Link
-                href="/login?callbackUrl=%2Fadmin"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold border border-[#1a3068] text-[#1a3068] rounded-lg hover:bg-[#1a3068] hover:text-white transition-colors"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>Admin</span>
-              </Link>}
+                {loginMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+                  >
+                    <Link
+                      role="menuitem"
+                      href={
+                        account
+                          ? portalDestination(account.role, account.managedCollegeId)
+                          : "/login?callbackUrl=%2Fstudent"
+                      }
+                      title={
+                        account
+                          ? `Signed in as ${staffDisplayName(account)}`
+                          : "Sign in or create an account"
+                      }
+                      onClick={() => setLoginMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold text-[#1a3068] hover:bg-slate-100 transition-colors"
+                    >
+                      <User className="w-4 h-4 shrink-0" />
+                      <span>
+                        {account
+                          ? account.role === "STUDENT"
+                            ? "My account"
+                            : "Dashboard"
+                          : "User login"}
+                      </span>
+                    </Link>
+
+                    {(!account || account.role !== "STUDENT") && (
+                      <Link
+                        role="menuitem"
+                        href="/login?callbackUrl=%2Fadmin"
+                        onClick={() => setLoginMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold text-slate-800 hover:bg-[#1a3068] hover:text-white transition-colors"
+                      >
+                        <UserCheck className="w-4 h-4 shrink-0" />
+                        <span>Admin</span>
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {/* Mobile Menu Hamburger */}
               <button
@@ -141,12 +188,13 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
         </div>
 
         {/* Second Row: Collegedunia/Shiksha Style Dark Teal/Navy Stream Navigation Bar */}
+        {categories.length > 0 && (
         <div
           className="relative hidden md:block w-full border-t border-teal-800"
           style={{ background: "#0b5858" }} // Deep Teal matching user screenshot
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <nav className="flex items-center gap-0.5 lg:gap-1">
+            <nav className="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2.5 lg:gap-5 py-1">
               {categories.map((cat) => {
                 const isActive = activeCategoryKey === cat.key;
                 return (
@@ -158,10 +206,10 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
                     <button
                       type="button"
                       onClick={() => setActiveCategoryKey(isActive ? null : cat.key)}
-                      className={`px-3 py-2 text-[12px] font-black uppercase tracking-wider transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                      className={`px-3.5 py-1.5 rounded-lg text-[12px] font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                         isActive
-                          ? "bg-black/25 text-white"
-                          : "text-white/95 hover:bg-white/10 hover:text-white"
+                          ? "bg-white/20 text-white shadow-xs"
+                          : "text-white/95 hover:bg-white/12 hover:text-white"
                       }`}
                     >
                       <span>{cat.label}</span>
@@ -212,7 +260,7 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
                         {col.items.map((item, itemIdx) => (
                           <li key={itemIdx}>
                             <Link
-                              href={navbarFilterHref(activeCategory.key, idx, item)}
+                              href={item.href}
                               onClick={() => setActiveCategoryKey(null)}
                               className="text-xs text-slate-700 hover:text-[#0b5858] hover:font-bold transition-colors flex items-center justify-between group"
                             >
@@ -235,15 +283,18 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
             </div>
           )}
         </div>
+        )}
 
         {/* Mobile Accordion Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-3 shadow-xl max-h-[80vh] overflow-y-auto">
-            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Academic Streams &amp; Programs
-            </div>
+            {categories.length > 0 && (
+              <>
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  Academic Streams &amp; Programs
+                </div>
 
-            <div className="space-y-1">
+                <div className="space-y-1">
               {categories.map((cat) => {
                 const isOpen = mobileOpenCategory === cat.key;
                 return (
@@ -271,7 +322,7 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
                             {col.items.map((sub, sIdx) => (
                               <Link
                                 key={sIdx}
-                                href={navbarFilterHref(cat.key, idx, sub)}
+                                href={sub.href}
                                 onClick={() => setMobileMenuOpen(false)}
                                 className="block py-1 text-xs text-slate-700 hover:text-[#0b5858] font-medium"
                               >
@@ -285,7 +336,9 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
                   </div>
                 );
               })}
-            </div>
+                </div>
+              </>
+            )}
 
             {/* Quick Links */}
             <div className="pt-3 border-t border-slate-200 space-y-2">
@@ -304,9 +357,6 @@ export function Navbar({ customFilters = [], account }: { customFilters?: Navbar
           </div>
         )}
       </header>
-
-      {/* AI Counselor Drawer Modal */}
-      <AiCounselorDrawer open={counselorOpen} onClose={() => setCounselorOpen(false)} />
 
       {/* Search Command Bar Modal */}
       <AiSearchCommandBar open={searchOpen} onOpenChange={setSearchOpen} />

@@ -29,8 +29,7 @@ export async function GET() {
 ## Core Discovery Endpoints
 - Homepage: ${baseUrl}/
 - College Directory: ${baseUrl}/colleges
-- Algorithmic Predictor: ${baseUrl}/college-predictor/jee-main
-- Editorial & Live News: ${baseUrl}/blog
+${exams[0] ? `- Algorithmic Predictor: ${baseUrl}/college-predictor/${exams[0].slug}\n` : ""}- Editorial & Live News: ${baseUrl}/blog
 - Extended Full Knowledge Feed: ${baseUrl}/llms-full.txt
 
 ## Featured Colleges & Cutoffs

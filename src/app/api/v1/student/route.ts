@@ -25,7 +25,7 @@ const schema = z.object({
   name: z.string().trim().min(2).max(100),
   phone: z.string().trim().refine(value => !value || /^(?:\+91|91|0)?[6-9]\d{9}$/.test(value.replace(/[\s()-]/g, "")), "Enter a valid Indian mobile number."),
   targetStream: z.string().trim().max(100),
-  examScores: z.object({ entranceExam: z.enum(["jee-main", "neet-ug", "cat"]), rank: z.number().min(0).max(100000000).nullable(), category: z.enum(["GEN", "OBC", "SC", "ST", "EWS"]), homeState: z.string().refine(value => !value || INDIAN_STATES.includes(value), "Select a valid state.") }),
+  examScores: z.object({ entranceExam: z.string().trim().max(100), rank: z.number().min(0).max(100000000).nullable(), category: z.enum(["GEN", "OBC", "SC", "ST", "EWS"]), homeState: z.string().refine(value => !value || INDIAN_STATES.includes(value), "Select a valid state.") }),
 });
 export async function PATCH(request: Request) {
   if (!isSameSiteRequest(request)) return NextResponse.json({ error: "Same-site requests only." }, { status: 403 });

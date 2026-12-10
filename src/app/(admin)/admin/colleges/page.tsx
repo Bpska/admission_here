@@ -1,17 +1,15 @@
-import { collegeOwnershipLabel } from "@/lib/college-ownership";
 import { staffDisplayName } from "@/lib/staff-display";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { Building2, Plus, Award, CheckCircle2, Globe2, BookOpen } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import { checkAdminAccess, collegeScope } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
-import { AdminCollegeActions } from "./AdminCollegeActions";
-import { CollegeBulkSelection, CollegeSelectionCheckbox } from "@/components/admin/CollegeBulkSelection";
+import { AdminCollegesDirectory } from "@/components/admin/AdminCollegesDirectory";
 
 export const revalidate = 0;
 
 export default async function AdminCollegesPage({ searchParams }: {
-  searchParams: Promise<{ submitted?: string }>;
+  searchParams: Promise<{ submitted?: string; q?: string }>;
 }) {
   const access = await checkAdminAccess("colleges");
   if (!access.allowed) {
@@ -23,7 +21,7 @@ export default async function AdminCollegesPage({ searchParams }: {
     );
   }
 
-  const { submitted } = await searchParams;
+  const { submitted, q } = await searchParams;
   const [colleges, submissions] = await Promise.all([db.college.findMany({
     where: collegeScope(access),
     orderBy: [{ nirfRank: "asc" }, { name: "asc" }],
@@ -161,122 +159,24 @@ export default async function AdminCollegesPage({ searchParams }: {
         </section>
       )}
 
-      {/* Colleges Data Table */}
-      <div className="bg-card border rounded-2xl overflow-hidden shadow-xs">
-        <CollegeBulkSelection ids={colleges.map(college => college.id)} enabled={access.isSuperAdmin}>
-        <div className="p-4 border-b bg-muted/10 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>Showing <strong className="text-foreground">{colleges.length}</strong> onboarded institutions</span>
-          <span className="text-[11px]">Click <strong>Edit</strong> to configure fees, hostel, gallery, and SEO tags</span>
-        </div>
-
-        <div className="divide-y md:hidden">
-          {colleges.length === 0 && <p className="p-4 text-sm text-muted-foreground">No college profiles available.</p>}
-          {colleges.map(college => <article key={college.id} className="space-y-4 p-4">
-            <div className="flex items-start gap-3">
-              {access.isSuperAdmin && <CollegeSelectionCheckbox id={college.id} name={college.name} />}
-              {college.logoUrl ? <img src={college.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-lg border bg-white p-1 object-contain" /> : <Building2 className="h-9 w-9 shrink-0 rounded-lg bg-muted p-2" />}
-              <div className="min-w-0 space-y-1"><h2 className="break-words text-sm font-bold">{college.name}</h2><p className="text-xs text-muted-foreground">{college.city}, {college.state}</p></div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs"><span className={`rounded-md px-2 py-1 text-[10px] font-bold ${college.isPublished ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{college.isPublished ? "PUBLISHED" : "DRAFT"}</span><span>{college._count.courses} programmes</span><span className="text-muted-foreground">·</span><span>{college._count.leads} leads</span></div>
-            <div className="border-t pt-3"><AdminCollegeActions collegeId={college.id} collegeSlug={college.slug} collegeName={college.name} isPublished={college.isPublished} /></div>
-          </article>)}
-        </div>
-        <div className="hidden md:block overflow-x-auto touch-scroll">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-muted/50 border-b font-bold text-muted-foreground uppercase text-[10px] tracking-wider">
-              <tr>
-                {access.isSuperAdmin && <th className="p-4"><span className="sr-only">Select college</span></th>}
-                <th className="p-4">College Name &amp; Slug</th>
-                <th className="p-4">Location</th>
-                <th className="p-4">Ownership</th>
-                <th className="p-4">Programs</th>
-                <th className="p-4">Leads</th>
-                <th className="p-4">Status</th>
-                <th className="p-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y text-foreground">
-              {colleges.length === 0 && (
-                <tr><td colSpan={access.isSuperAdmin ? 8 : 7} className="p-6 text-sm text-muted-foreground">
-                  {access.isSuperAdmin
-                    ? "No college profiles have been created yet."
-                    : "No colleges are assigned to you yet. You can submit a new college now; it will appear in this directory after admin approval."}
-                </td></tr>
-              )}
-              {colleges.map((c) => (
-                <tr key={c.id} className="hover:bg-muted/20 transition-colors">
-                  {access.isSuperAdmin && <td className="p-4"><CollegeSelectionCheckbox id={c.id} name={c.name} /></td>}
-                  <td className="p-4 max-w-xs">
-                    <div className="flex items-center gap-2.5">
-                      {c.logoUrl ? (
-                        <img
-                          src={c.logoUrl}
-                          alt=""
-                          className="w-8 h-8 rounded-lg object-contain border bg-white p-0.5 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                          <Building2 className="w-4 h-4 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="font-bold text-sm text-foreground truncate" title={c.name}>
-                          {c.name}
-                        </div>
-                        <span className="text-[11px] text-muted-foreground font-mono block truncate">
-                          /colleges/{c.slug}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="p-4 whitespace-nowrap">
-                    {c.city}, {c.state}
-                  </td>
-
-
-
-                  <td className="p-4 whitespace-nowrap">
-                    <span className="text-[11px] font-medium text-foreground">
-                      {collegeOwnershipLabel(c.ownershipType)}
-                    </span>
-                  </td>
-
-                  <td className="p-4 font-semibold whitespace-nowrap">
-                    {c._count.courses} courses
-                  </td>
-
-                  <td className="p-4 font-bold text-blue-600 whitespace-nowrap">
-                    {c._count.leads} leads
-                  </td>
-
-                  <td className="p-4 whitespace-nowrap">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        c.isPublished
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {c.isPublished ? "PUBLISHED" : "DRAFT"}
-                    </span>
-                  </td>
-
-                  <td className="p-4 text-right">
-                    <AdminCollegeActions
-                      collegeId={c.id}
-                      collegeSlug={c.slug}
-                      collegeName={c.name}
-                      isPublished={c.isPublished}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        </CollegeBulkSelection>
-      </div>
+      {/* Colleges Data Table with Search */}
+      <AdminCollegesDirectory
+        colleges={colleges.map((c) => ({
+          id: c.id,
+          name: c.name,
+          shortName: c.shortName,
+          slug: c.slug,
+          logoUrl: c.logoUrl,
+          city: c.city,
+          district: c.district,
+          state: c.state,
+          ownershipType: c.ownershipType,
+          isPublished: c.isPublished,
+          _count: c._count,
+        }))}
+        isSuperAdmin={access.isSuperAdmin}
+        initialQuery={q || ""}
+      />
     </div>
   );
 }

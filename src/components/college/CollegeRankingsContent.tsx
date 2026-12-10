@@ -58,7 +58,7 @@ export function CollegeRankingsContent({ college }: { college: Prisma.CollegeGet
                     #{r.rankNumber}
                   </td>
                   <td className="p-4 text-muted-foreground">
-                    {r.outOfTotal ? `Top ${r.outOfTotal}` : "National Pool"}
+                    {r.outOfTotal ? `Top ${r.outOfTotal}` : "—"}
                   </td>
                 </tr>
               ))}

@@ -6,14 +6,59 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, MapPin, FileText, ArrowRight, Loader2 } from "lucide-react";
 
-export function HeroSearchBox() {
+export interface HeroSearchBoxProps {
+  popularItems?: { label: string; href: string }[];
+  streams?: string[];
+  locations?: { state: string; district: string }[];
+  darkBackdrop?: boolean;
+}
+
+export function HeroSearchBox({
+  popularItems = [],
+  streams = [],
+  locations = [],
+  darkBackdrop = false,
+}: HeroSearchBoxProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [stream, setStream] = useState("all");
+  const [selectedState, setSelectedState] = useState("");
+  const [selectedDistrict, setSelectedDistrict] = useState("");
   const [pending, startTransition] = useTransition();
   const { results: suggestions, loading: searching, error: searchError } = useSearchSuggestions(query, true, stream);
   const [focused, setFocused] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const availableStates = Array.from(new Set(locations.map((l) => l.state.trim()).filter(Boolean))).sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const availableDistricts = Array.from(
+    new Set(
+      (selectedState
+        ? locations.filter((l) => l.state.trim().toLowerCase() === selectedState.trim().toLowerCase())
+        : locations
+      )
+        .map((l) => l.district.trim())
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const handleStateChange = (nextState: string) => {
+    setSelectedState(nextState);
+    if (selectedDistrict) {
+      const valid = new Set(
+        (nextState
+          ? locations.filter((l) => l.state.trim().toLowerCase() === nextState.trim().toLowerCase())
+          : locations
+        )
+          .map((l) => l.district.trim().toLowerCase())
+          .filter(Boolean),
+      );
+      if (!valid.has(selectedDistrict.trim().toLowerCase())) {
+        setSelectedDistrict("");
+      }
+    }
+  };
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -30,22 +75,20 @@ export function HeroSearchBox() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) {
-      if (stream !== "all") {
-        navigate(`/colleges?stream=${encodeURIComponent(stream)}`);
-      } else {
-        navigate("/colleges");
-      }
-      return;
-    }
-    navigate(`/colleges?q=${encodeURIComponent(query.trim())}${stream !== "all" ? `&stream=${stream}` : ""}`);
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (stream !== "all") params.set("stream", stream);
+    if (selectedState) params.set("state", selectedState);
+    if (selectedDistrict) params.set("district", selectedDistrict);
+    const qs = params.toString();
+    navigate(qs ? `/colleges?${qs}` : "/colleges");
   };
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-3xl mx-auto" onKeyDown={event => { if (event.key === "Escape") setFocused(false); }}>
+    <div ref={containerRef} className="relative w-full max-w-5xl mx-auto" onKeyDown={event => { if (event.key === "Escape") setFocused(false); }}>
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-2xl p-2 sm:p-2.5 shadow-xl border border-slate-200 transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 flex flex-col sm:flex-row items-stretch gap-2"
+        className="bg-white rounded-2xl p-2 sm:p-2.5 shadow-xl border border-slate-200 transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 flex flex-col lg:flex-row items-stretch gap-2"
       >
         <div className="flex-1 min-w-0 flex items-center px-3.5 py-2.5 gap-3">
           <Search className="w-5 h-5 text-slate-400 shrink-0" />
@@ -61,18 +104,46 @@ export function HeroSearchBox() {
           />
         </div>
 
-        <div className="flex items-center gap-2 border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:pl-3">
+        <div className="flex flex-wrap items-center gap-2 border-t lg:border-t-0 lg:border-l border-slate-200 pt-2 lg:pt-0 lg:pl-3">
           <select
             aria-label="Course stream"
             value={stream}
             onChange={(e) => setStream(e.target.value)}
-            className="bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 rounded-xl px-3.5 py-2.5 focus:outline-none cursor-pointer border-0"
+            className="bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer border-0"
           >
             <option value="all">All Courses</option>
-            <option value="Engineering">Engineering</option>
-            <option value="Management">Management</option>
-            <option value="Medical">Medical</option>
+            {streams.map((st) => (
+              <option key={st} value={st}>{st}</option>
+            ))}
           </select>
+
+          {availableStates.length > 0 && (
+            <select
+              aria-label="Filter by state"
+              value={selectedState}
+              onChange={(e) => handleStateChange(e.target.value)}
+              className="bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer border-0 max-w-[160px]"
+            >
+              <option value="">All States</option>
+              {availableStates.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          )}
+
+          {availableDistricts.length > 0 && (
+            <select
+              aria-label="Filter by district"
+              value={selectedDistrict}
+              onChange={(e) => setSelectedDistrict(e.target.value)}
+              className="bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer border-0 max-w-[160px]"
+            >
+              <option value="">All Districts</option>
+              {availableDistricts.map((dist) => (
+                <option key={dist} value={dist}>{dist}</option>
+              ))}
+            </select>
+          )}
 
           <button
             type="submit"
@@ -101,32 +172,28 @@ export function HeroSearchBox() {
         </div>
       )}
 
-      {/* Realistic Popular Searches */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mt-3.5 text-xs">
-        <span className="text-slate-500 font-medium">Popular:</span>
-        {[
-          { label: "IIT Bombay", q: "IIT Bombay" },
-          { label: "NIT Rourkela", q: "NIT Rourkela" },
-          { label: "BITS Pilani", q: "BITS Pilani" },
-          { label: "Top B.Tech Colleges", href: "/colleges/b-tech" },
-          { label: "Top MBA Colleges", href: "/colleges/mba" },
-        ].map((item, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => {
-              if (item.href) {
-                navigate(item.href);
-              } else {
-                navigate(`/colleges?q=${encodeURIComponent(item.q || "")}`);
+      {/* Popular Searches from DB */}
+      {popularItems.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mt-4 text-xs">
+          <span className={darkBackdrop ? "text-slate-200 font-medium" : "text-slate-500 font-medium"}>
+            Popular:
+          </span>
+          {popularItems.map((item, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => navigate(item.href)}
+              className={
+                darkBackdrop
+                  ? "px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-white hover:bg-white/25 transition-colors text-[11px] font-semibold shadow-xs cursor-pointer"
+                  : "px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-[#1a3068] hover:text-[#1a3068] transition-colors text-[11px] font-medium shadow-xs cursor-pointer"
               }
-            }}
-            className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-[#1a3068] hover:text-[#1a3068] transition-colors text-[11px] font-medium shadow-xs"
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

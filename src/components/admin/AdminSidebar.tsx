@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   CheckSquare,
   MailCheck,
+  Images,
   X
 } from "lucide-react";
 
@@ -45,6 +46,7 @@ const navItems = [
   { label: "Blogs", href: "/admin/blogs", icon: FileText, permission: "blogs" as const },
   { label: "Blogs",       href: "/admin/staff-blogs",  icon: FileText,         permission: "blogs-staff" as any },
   { label: "Review Moderation",  href: "/admin/reviews",      icon: MessageSquare,    permission: "reviews"    as const },
+  { label: "Hero Slider",        href: "/admin/hero-slider",  icon: Images,           permission: "all"        as const },
   { label: "SEO & GEO Engine",   href: "/admin/seo-geo",      icon: Globe2,           permission: "seo-geo"    as const },
   { label: "User & Role Access", href: "/admin/users",        icon: Users,            permission: "users"      as const },
   { label: "Staff Management",   href: "/admin/staff",        icon: UserCog,          permission: "all"        as const },

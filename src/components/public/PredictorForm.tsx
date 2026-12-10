@@ -20,16 +20,24 @@ import {
 } from "lucide-react";
 import { formatInr } from "@/lib/utils";
 
-interface PredictorFormProps {
-  initialExamSlug?: string;
+interface PredictorExamOption {
+  slug: string;
+  name: string;
+  stream: string;
 }
 
-export function PredictorForm({ initialExamSlug = "jee-main" }: PredictorFormProps) {
-  const [examSlug, setExamSlug] = useState(initialExamSlug);
-  const [rank, setRank] = useState("14200");
+interface PredictorFormProps {
+  initialExamSlug?: string;
+  exams?: PredictorExamOption[];
+  courseOptions?: string[];
+}
+
+export function PredictorForm({ initialExamSlug = "", exams = [], courseOptions = [] }: PredictorFormProps) {
+  const [examSlug, setExamSlug] = useState(initialExamSlug || exams[0]?.slug || "");
+  const [rank, setRank] = useState("");
   const [category, setCategory] = useState("GEN");
   const [quota, setQuota] = useState("HS");
-  const [homeState, setHomeState] = useState("Odisha");
+  const [homeState, setHomeState] = useState("");
   const [targetCourse, setTargetCourse] = useState("ALL");
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"high" | "moderate" | "low">("high");
@@ -117,9 +125,11 @@ export function PredictorForm({ initialExamSlug = "jee-main" }: PredictorFormPro
                 onChange={(e) => {setExamSlug(e.target.value);setRank("");setResults(null);}}
                 className="w-full py-2.5 px-3 text-xs border rounded-xl bg-background font-medium outline-hidden focus:border-primary"
               >
-                <option value="jee-main">JEE Main (B.Tech / NITs / IIITs)</option>
-                <option value="cat">CAT (MBA / IIMs / Top B-Schools)</option>
-                <option value="neet-ug">NEET UG (MBBS / Medical)</option>
+                {exams.map((ex) => (
+                  <option key={ex.slug} value={ex.slug}>
+                    {ex.name} ({ex.stream})
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -136,7 +146,7 @@ export function PredictorForm({ initialExamSlug = "jee-main" }: PredictorFormPro
                 step={examSlug === "cat" ? "any" : 1}
                 value={rank}
                 onChange={(e) => setRank(e.target.value)}
-                placeholder="e.g. 14200"
+                placeholder="Enter score or rank"
                 className="w-full py-2.5 px-3 text-xs border rounded-xl bg-background font-medium outline-hidden focus:border-primary"
               />
             </div>
@@ -187,10 +197,9 @@ export function PredictorForm({ initialExamSlug = "jee-main" }: PredictorFormPro
                 className="w-full py-2.5 px-3 text-xs border rounded-xl bg-background font-medium outline-hidden focus:border-primary"
               >
                 <option value="ALL">All Available Courses</option>
-                <option value="Computer Science">Computer Science &amp; Engineering</option>
-                <option value="Mechanical">Mechanical Engineering</option>
-                <option value="Management">Management (MBA / PGP)</option>
-                <option value="Medical">Medicine (MBBS)</option>
+                {courseOptions.map((stream) => (
+                  <option key={stream} value={stream}>{stream}</option>
+                ))}
               </select>
             </div>
           </div>

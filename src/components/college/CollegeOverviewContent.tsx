@@ -103,28 +103,28 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
             {college.naacGrade && <div className="p-3.5 rounded-xl bg-muted/30 border">
               <span className="text-muted-foreground block text-[11px]">NAAC Accreditation</span>
               <span className="font-bold text-emerald-600 text-sm">
-                {college.naacGrade ? `Grade ${college.naacGrade}` : "UGC Approved"}
+                Grade {college.naacGrade}
               </span>
             </div>}
 
             {college.estYear && <div className="p-3.5 rounded-xl bg-muted/30 border">
               <span className="text-muted-foreground block text-[11px]">Established Year</span>
               <span className="font-bold text-foreground text-sm">
-                {college.estYear ? `Year ${college.estYear}` : "Established Institution"}
+                Year {college.estYear}
               </span>
             </div>}
 
             {college.campusAreaAcres && <div className="p-3.5 rounded-xl bg-muted/30 border">
               <span className="text-muted-foreground block text-[11px]">Campus Size</span>
               <span className="font-bold text-foreground text-sm">
-                {college.campusAreaAcres ? `${college.campusAreaAcres} Acres` : "Sprawling Campus"}
+                {college.campusAreaAcres} Acres
               </span>
             </div>}
 
             {college.approvedBy.length > 0 && <div className="p-3.5 rounded-xl bg-muted/30 border">
               <span className="text-muted-foreground block text-[11px]">Approved By</span>
               <span className="font-bold text-foreground text-sm truncate block" title={college.approvedBy.join(", ")}>
-                {college.approvedBy.length > 0 ? college.approvedBy.join(", ") : "AICTE, UGC, MHRD"}
+                {college.approvedBy.join(", ")}
               </span>
             </div>}
           </div>
@@ -178,7 +178,7 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
               ) : (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Globe className="w-3.5 h-3.5 shrink-0" />
-                  <span>Official website details available on inquiry</span>
+                  <span>Website not provided</span>
                 </div>
               )}
 
@@ -190,7 +190,7 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
               ) : (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Phone className="w-3.5 h-3.5 shrink-0" />
-                  <span>Admission hotline: Inquire via Apply Form</span>
+                  <span>Phone number not provided</span>
                 </div>
               )}
 
@@ -217,7 +217,7 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
             />
           ) : (
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {college.name} is a premier {collegeOwnershipLabel(college.ownershipType).toLowerCase()} institution located in {college.city}, {college.state}. Renowned for academic rigor, cutting-edge laboratories, and strong industry linkages, it offers comprehensive undergraduate and postgraduate programs.
+              Overview details have not been added yet.
             </p>
           )}
         </section>
@@ -261,18 +261,18 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
                           </h4>
                         </div>
                         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-1.5">
-                          <span>Duration: <strong>{c.course.durationYrs} Years</strong></span>
+                          <span>Duration: <strong>{c.course.durationYrs != null ? `${c.course.durationYrs} Years` : "—"}</strong></span>
                           <span>•</span>
                           <span>Level: <strong>{c.course.level}</strong></span>
                           <span>•</span>
-                          <span>Intake Seats: <strong>{c.intakeSeats ? c.intakeSeats : "Available"}</strong></span>
+                          <span>Intake Seats: <strong>{c.intakeSeats ?? "—"}</strong></span>
                         </div>
                       </div>
 
                       <div className="sm:text-right shrink-0 pt-2 sm:pt-0">
                         <span className="text-[11px] text-muted-foreground block">Total Course Tuition</span>
                         <span className="text-base font-black text-primary">
-                          {c.totalFeesInr ? formatInr(c.totalFeesInr) : "Check Fee Details"}
+                          {c.totalFeesInr != null ? formatInr(c.totalFeesInr) : "Not published"}
                         </span>
                         {c.firstYearFeesInr && (
                           <span className="text-[10px] text-muted-foreground block mt-0.5">
@@ -298,13 +298,13 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
                         ))
                       ) : (
                         <span className="text-[11px] text-muted-foreground italic">
-                          Merit / Centralized Counseling
+                          Not specified
                         </span>
                       )}
 
-                      {eligibility && (
+                      {eligibility?.min_12th_pct != null && (
                         <span className="text-[11px] text-muted-foreground ml-auto hidden md:inline">
-                          Min. 12th: {eligibility.min_12th_pct || "60"}%
+                          Min. 12th: {eligibility.min_12th_pct}%
                         </span>
                       )}
                     </div>
@@ -334,54 +334,9 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
               dangerouslySetInnerHTML={{ __html: college.admissionHtml }}
             />
           ) : (
-            <div className="space-y-4 text-xs">
-              <p className="text-muted-foreground leading-relaxed">
-                Admissions to {college.name} are carried out through national and state entrance tests followed by centralized counseling. Prospective candidates must meet minimum educational criteria in their qualifying board examinations.
-              </p>
-
-              {/* 4 Steps */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-                <div className="p-3.5 rounded-xl border bg-muted/20 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-primary text-white font-bold text-[10px] flex items-center justify-center">1</span>
-                    <strong className="text-foreground text-xs">Entrance Examination</strong>
-                  </div>
-                  <p className="text-muted-foreground text-[11px] pl-7">
-                    Appear for qualifying national/state exam (JEE Main, NEET UG, CAT, or equivalent).
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl border bg-muted/20 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-primary text-white font-bold text-[10px] flex items-center justify-center">2</span>
-                    <strong className="text-foreground text-xs">Choice Registration</strong>
-                  </div>
-                  <p className="text-muted-foreground text-[11px] pl-7">
-                    Register on the counseling authority portal and lock {college.name} with preferred course branches.
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl border bg-muted/20 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-primary text-white font-bold text-[10px] flex items-center justify-center">3</span>
-                    <strong className="text-foreground text-xs">Seat Allotment</strong>
-                  </div>
-                  <p className="text-muted-foreground text-[11px] pl-7">
-                    Seat allotment is announced based on rank, category quota (Home State / All India), and preference.
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl border bg-muted/20 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-primary text-white font-bold text-[10px] flex items-center justify-center">4</span>
-                    <strong className="text-foreground text-xs">Document Verification</strong>
-                  </div>
-                  <p className="text-muted-foreground text-[11px] pl-7">
-                    Report to campus with original academic certificates, ID proofs, and initial semester fee.
-                  </p>
-                </div>
-              </div>
-            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Admission process details have not been added yet.
+            </p>
           )}
         </section>
 
@@ -412,14 +367,9 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
                   dangerouslySetInnerHTML={{ __html: college.hostelInfo }}
                 />
               ) : (
-                <div className="text-muted-foreground space-y-1.5 text-[11px]">
-                  <p>
-                    Contact the college for accommodation availability, room types and current charges.
-                  </p>
-                  <p className="text-[10px] text-muted-foreground italic">
-                    Hostel charges vary by room sharing type (Single, Double, or Triple occupancy). Inquire for current availability.
-                  </p>
-                </div>
+                <p className="text-muted-foreground text-[11px]">
+                  Hostel and accommodation details have not been added yet.
+                </p>
               )}
             </div>
 
@@ -435,14 +385,9 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
                   dangerouslySetInnerHTML={{ __html: college.scholarshipInfo }}
                 />
               ) : (
-                <div className="text-muted-foreground space-y-1.5 text-[11px]">
-                  <p>
-                    Check official scholarship notices for current eligibility, award terms and application dates.
-                  </p>
-                  <p className="text-[10px] text-muted-foreground italic">
-                    Confirm available financial support directly with the institution.
-                  </p>
-                </div>
+                <p className="text-muted-foreground text-[11px]">
+                  Scholarship details have not been added yet.
+                </p>
               )}
             </div>
           </div>
@@ -624,7 +569,7 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
               <div className="flex justify-between py-1.5">
                 <span className="text-muted-foreground">Total Offers Made</span>
                 <span className="font-bold text-foreground">
-                  {latestPlacement.totalOffers || "1,200+"}
+                  {latestPlacement.totalOffers ?? "—"}
                 </span>
               </div>
             </div>

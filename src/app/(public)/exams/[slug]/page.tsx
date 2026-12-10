@@ -60,7 +60,7 @@ export default async function ExamHubPage({ params }: ExamPageProps) {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <Breadcrumbs
         items={[
-          { label: "Entrance Exams", href: "/exams/jee-main" },
+          { label: "Entrance Exams", href: `/exams/${exam.slug}` },
           { label: exam.name },
         ]}
       />

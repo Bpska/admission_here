@@ -9,6 +9,11 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in";
 
+  // Exams
+  const exams = await db.exam.findMany({
+    select: { slug: true },
+  });
+
   // Static high priority roots
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -23,12 +28,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
-    {
-      url: `${baseUrl}/college-predictor/jee-main`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
+    ...(exams[0]
+      ? [{
+          url: `${baseUrl}/college-predictor/${exams[0].slug}`,
+          lastModified: new Date(),
+          changeFrequency: "weekly" as const,
+          priority: 0.9,
+        }]
+      : []),
     {
       url: `${baseUrl}/blog`,
       lastModified: new Date(),
@@ -82,11 +89,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const href = await canonicalBlogHref(blog);
     if (href) blogRoutes.push({ url: `${baseUrl}${href}`, lastModified: blog.updatedAt, changeFrequency: "weekly", priority: 0.8 });
   }
-
-  // Exams
-  const exams = await db.exam.findMany({
-    select: { slug: true },
-  });
 
   const examRoutes: MetadataRoute.Sitemap = exams.map((e) => ({
     url: `${baseUrl}/exams/${e.slug}`,
