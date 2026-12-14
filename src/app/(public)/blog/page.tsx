@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { constructSeoMetadata } from "@/lib/seo/metadata";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Sparkles, Radio, Calendar, User, ArrowRight, Tag } from "lucide-react";
+import { blogCategoryLabel } from "@/lib/blog-seo/types";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ export default async function BlogHubPage() {
             <div className="p-6 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary uppercase tracking-wider">
-                  {post.category.replace("_", " ")}
+                  {blogCategoryLabel(post)}
                 </span>
                 {post.isLiveBlog && (
                   <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-red-600 bg-red-500/10 px-2 py-0.5 rounded-full animate-pulse">

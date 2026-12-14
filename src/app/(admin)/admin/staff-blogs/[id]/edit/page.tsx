@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { auth } from "@/lib/auth/config";
+import { canonicalBlogHref } from "@/lib/blog-destination";
 import { StaffEditBlogClient } from "./StaffEditBlogClient";
 
 interface Props {
@@ -18,10 +19,12 @@ export default async function StaffEditBlogPage({ params }: Props) {
   const user = session?.user as any;
   const permissions: string[] = user?.permissions || [];
 
-  const post = await db.blogPost.findUnique({ where: { id }, include: { relatedCollege: { select: { slug: true } } } });
+  const post = await db.blogPost.findUnique({
+    where: { id },
+    include: { relatedCollege: { select: { slug: true } } },
+  });
   if (!post) notFound();
 
-  // STAFF may only edit their own posts
   if (!access.isSuperAdmin && post.authorId !== user?.id) {
     redirect("/admin/staff-blogs");
   }
@@ -34,27 +37,22 @@ export default async function StaffEditBlogPage({ params }: Props) {
   return (
     <StaffEditBlogClient
       post={{
-        id: post.id,
-        status: post.status,
+        ...post,
         publishedAt: post.publishedAt ? post.publishedAt.toISOString() : null,
-        likesEnabled: post.likesEnabled,
-        commentsEnabled: post.commentsEnabled,
+        nextReviewAt: post.nextReviewAt ? post.nextReviewAt.toISOString() : null,
+        lastReviewedAt: post.lastReviewedAt ? post.lastReviewedAt.toISOString() : null,
+        lastVerifiedAt: post.lastVerifiedAt ? post.lastVerifiedAt.toISOString() : null,
+        createdAt: post.createdAt.toISOString(),
+        updatedAt: post.updatedAt.toISOString(),
+        publicPath: await canonicalBlogHref(post),
         faqsJson: (post.faqsJson as { question: string; answer: string }[]) || [],
-        title: post.title,
         metaTitle: post.metaTitle ?? undefined,
         metaDescription: post.metaDescription ?? undefined,
         featuredImageUrl: post.featuredImageUrl ?? undefined,
-        tldrSummary: post.tldrSummary,
-        contentMdx: post.contentMdx,
         relatedCollegeSlug: post.relatedCollege?.slug,
-        category: post.category,
-        tags: post.tags,
         liveUpdatesJson: (post.liveUpdatesJson as any) || [],
-        showOnWebsiteBlog: post.showOnWebsiteBlog,
-        isLiveBlog: post.isLiveBlog,
       }}
       canPublish={canPublish}
     />
   );
 }
-

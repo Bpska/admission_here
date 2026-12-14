@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { articleHeadings } from "@/lib/blog-heading-ids";
 import { BLOG_IMAGE_PLACEHOLDER } from "@/lib/blog-image-display";
+import { cleanBlogBody } from "@/lib/blog-content";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
@@ -16,16 +17,38 @@ const schema = {
     "mark",
     "figure",
     "figcaption",
+    "s",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
   ],
+  attributes: {
+    ...(defaultSchema.attributes || {}),
+    div: [...(defaultSchema.attributes?.div || []), "dataCallout", "data-callout", "className"],
+    th: [...(defaultSchema.attributes?.th || []), "scope", "colSpan", "rowSpan"],
+    td: [...(defaultSchema.attributes?.td || []), "colSpan", "rowSpan"],
+  },
 };
 
-export function BlogProse({ content }: { content: string }) {
+export function BlogProse({
+  content,
+  tocEnabled = true,
+}: {
+  content: string;
+  tocEnabled?: boolean;
+}) {
   const scope = useId();
   const headingPlugin = useMemo(() => articleHeadings(scope), [scope]);
   const prose = useRef<HTMLDivElement>(null);
   const [headings, setHeadings] = useState<
     { id: string; text: string; nested: boolean }[]
   >([]);
+
+  const cleanContent = useMemo(() => cleanBlogBody(content), [content]);
+
   useEffect(() => {
     setHeadings(
       Array.from(
@@ -37,19 +60,20 @@ export function BlogProse({ content }: { content: string }) {
         }),
       ).filter((item) => item.text),
     );
-  }, [content]);
+  }, [cleanContent]);
+
   return (
     <div className="min-w-0 space-y-6">
-      {headings.length >= 2 && (
+      {tocEnabled && headings.length >= 2 && (
         <nav
-          aria-label="On this page"
-          className="rounded-xl border bg-muted/20 p-4 sm:p-5"
+          aria-label="Table of contents"
+          className="border-l-2 border-primary/40 pl-4 py-1 pb-4 border-b border-border/70"
         >
           <details open>
-            <summary className="cursor-pointer text-sm font-bold">
-              On this page
+            <summary className="cursor-pointer text-sm font-extrabold text-foreground">
+              In This Article
             </summary>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-2.5 space-y-1.5 text-sm">
               {headings.map((heading) => (
                 <li key={heading.id} className={heading.nested ? "pl-4" : ""}>
                   <a
@@ -82,10 +106,15 @@ export function BlogProse({ content }: { content: string }) {
                 />
               );
             },
+            table: ({ node: _node, ...props }) => (
+              <div className="my-4 overflow-x-auto rounded-xl border">
+                <table {...props} className="w-full border-collapse text-sm" />
+              </div>
+            ),
             img: ({ node: _node, alt, ...props }) => (
               <img
                 {...props}
-                alt={alt || "Blog picture"}
+                alt={alt || "Article illustration"}
                 loading="lazy"
                 decoding="async"
                 onError={(event) => {
@@ -97,7 +126,7 @@ export function BlogProse({ content }: { content: string }) {
             ),
           }}
         >
-          {content}
+          {cleanContent}
         </Markdown>
       </div>
     </div>

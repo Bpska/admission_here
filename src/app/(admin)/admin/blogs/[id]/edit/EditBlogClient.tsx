@@ -24,25 +24,15 @@ export function EditBlogClient({ post, canPublish }: { post: any; canPublish: bo
   return (
     <BlogMdxEditor
       initialData={{
-        id: post.id,
-        slug: post.slug,
-        publicPath: post.publicPath,
-        status: post.status,
-        publishedAt: post.publishedAt,
-        likesEnabled: post.likesEnabled,
-        commentsEnabled: post.commentsEnabled,
+        ...post,
         faqsJson: post.faqsJson || [],
-        title: post.title,
         metaTitle: post.metaTitle || undefined,
         metaDescription: post.metaDescription || undefined,
         featuredImageUrl: post.featuredImageUrl || undefined,
         tldrSummary: post.tldrSummary || [],
-        contentMdx: post.contentMdx,
+        keyTakeaways: post.keyTakeaways || [],
         relatedCollegeSlug: post.relatedCollege?.slug,
-        category: post.category,
         tags: post.tags || [],
-        showOnWebsiteBlog: post.showOnWebsiteBlog,
-        isLiveBlog: post.isLiveBlog,
         liveUpdatesJson: post.liveUpdatesJson || [],
       }}
       canPublish={canPublish}
@@ -50,5 +40,3 @@ export function EditBlogClient({ post, canPublish }: { post: any; canPublish: bo
     />
   );
 }
-
-

@@ -32,8 +32,8 @@ export function EmbeddedCollegeCTA({ college, blogId }: EmbeddedCollegeCTAProps)
 
   return (
     <>
-      <div className="my-6 p-5 rounded-2xl border-2 border-primary/20 bg-card shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/70 last:border-b-0">
+        <div className="flex items-center gap-3.5">
           <div className="w-14 h-14 rounded-xl border bg-muted/40 p-2 shrink-0 flex items-center justify-center">
             {college.logoUrl ? (
               <img

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
-import { Globe, Cpu, CheckCircle2, RefreshCw, ExternalLink, Code } from "lucide-react";
+import { Globe, Cpu, CheckCircle2, RefreshCw, ExternalLink, Code, AlertTriangle, BarChart3 } from "lucide-react";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
+import { getSeoPerformanceOverview } from "@/lib/blog-seo/gsc-analytics";
 
 export const revalidate = 0;
 
@@ -16,9 +18,10 @@ export default async function AdminSeoGeoPage() {
     );
   }
 
-  const [collegeCount, blogCount] = await Promise.all([
+  const [collegeCount, blogCount, seoOverview] = await Promise.all([
     db.college.count({ where: { isPublished: true } }),
-    db.blogPost.count({ where: { status: "PUBLISHED" } }),
+    db.blogPost.count({ where: { status: "PUBLISHED", noIndex: false } }),
+    getSeoPerformanceOverview(),
   ]);
 
   const totalSitemapUrls = collegeCount * 10 + blogCount + 10;
@@ -174,6 +177,99 @@ export default async function AdminSeoGeoPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Blog SEO Performance & Content Freshness Dashboard */}
+      <div className="bg-card border rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-primary" />
+              <span>Blog SEO Performance, Freshness &amp; Analytics Integrations</span>
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Track internal readership, overdue article reviews, metadata coverage, and external Search Console / GA4 setup.
+            </p>
+          </div>
+          <Link
+            href="/admin/blogs"
+            className="rounded-lg border px-3 py-1.5 text-xs font-semibold hover:bg-accent"
+          >
+            Manage Blog Articles
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="rounded-xl border bg-background p-3.5">
+            <span className="text-muted-foreground">Published Articles</span>
+            <p className="text-xl font-black mt-1">{seoOverview.internalAnalytics.publishedPosts}</p>
+          </div>
+          <div className="rounded-xl border bg-background p-3.5">
+            <span className="text-muted-foreground">Total Reader Views</span>
+            <p className="text-xl font-black mt-1">{seoOverview.internalAnalytics.totalViews.toLocaleString("en-IN")}</p>
+          </div>
+          <div className="rounded-xl border bg-background p-3.5">
+            <span className="text-muted-foreground">Overdue Reviews</span>
+            <p className="text-xl font-black mt-1 text-amber-700">{seoOverview.internalAnalytics.overdueReviews}</p>
+          </div>
+          <div className="rounded-xl border bg-background p-3.5">
+            <span className="text-muted-foreground">Missing Meta / Outdated</span>
+            <p className="text-xl font-black mt-1 text-red-700">
+              {seoOverview.internalAnalytics.missingMetaCount + seoOverview.internalAnalytics.outdatedFlagged}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="rounded-xl border bg-muted/20 p-4 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <strong className="text-foreground">Google Search Console</strong>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${seoOverview.gsc.configured ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                {seoOverview.gsc.configured ? "Configured" : "Not Connected"}
+              </span>
+            </div>
+            <p className="text-muted-foreground leading-relaxed">{seoOverview.gsc.message}</p>
+          </div>
+          <div className="rounded-xl border bg-muted/20 p-4 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <strong className="text-foreground">Google Analytics 4</strong>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${seoOverview.ga4.configured ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                {seoOverview.ga4.configured ? "Configured" : "Not Connected"}
+              </span>
+            </div>
+            <p className="text-muted-foreground leading-relaxed">{seoOverview.ga4.message}</p>
+          </div>
+        </div>
+
+        {seoOverview.recommendations.length > 0 && (
+          <div className="space-y-2 border-t pt-4">
+            <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" /> Articles Requiring Review or Metadata Action
+            </h4>
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {seoOverview.recommendations.map((rec) => (
+                <div
+                  key={`${rec.blogId}-${rec.reason}`}
+                  className="rounded-lg border bg-background p-3 text-xs flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="font-bold text-foreground flex items-center gap-1.5">
+                      <AlertTriangle className={`h-3.5 w-3.5 shrink-0 ${rec.severity === "high" ? "text-red-600" : "text-amber-600"}`} />
+                      <span className="truncate">{rec.title}</span>
+                    </p>
+                    <p className="text-muted-foreground">{rec.reason}</p>
+                  </div>
+                  <Link
+                    href={`/admin/blogs/${rec.blogId}/edit`}
+                    className="rounded-md border px-2.5 py-1 font-semibold text-primary hover:bg-primary/5 shrink-0"
+                  >
+                    Open Editor
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

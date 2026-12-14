@@ -78,9 +78,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const programmeRoutes: MetadataRoute.Sitemap = colleges.flatMap(college => programChoices(college.courses).flatMap(program => ["", "courses-fees", "admission", "placements", "reviews"].map(tab => ({ url: `${baseUrl}${collegeProgramHref(college.slug, program.key, tab)}`, lastModified: college.updatedAt, changeFrequency: "weekly" as const, priority: 0.7 }))));
 
-  // Blog posts
+  // Blog posts (exclude noindex articles, drafts, and scheduled future posts)
   const blogs = await db.blogPost.findMany({
-    where: { status: "PUBLISHED" },
+    where: { status: "PUBLISHED", noIndex: false },
     select: { slug: true, updatedAt: true, showOnWebsiteBlog: true, contentMdx: true, relatedCollegeId: true },
   });
 

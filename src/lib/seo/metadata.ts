@@ -6,20 +6,35 @@ interface MetadataOptions {
   title: string;
   description: string;
   canonicalPath?: string;
+  canonicalUrl?: string;
+  ogTitle?: string;
+  ogDescription?: string;
   ogImage?: string;
+  ogImageAlt?: string;
   keywords?: string[];
   type?: "website" | "article";
+  noIndex?: boolean;
+  noFollow?: boolean;
 }
 
 export function constructSeoMetadata({
   title,
   description,
   canonicalPath = "",
+  canonicalUrl,
+  ogTitle,
+  ogDescription,
   ogImage = "/logo.png",
+  ogImageAlt,
   keywords = [],
   type = "website",
+  noIndex = false,
+  noFollow = false,
 }: MetadataOptions): Metadata {
-  const url = `${BASE_URL}${canonicalPath}`;
+  const url = canonicalUrl || `${BASE_URL}${canonicalPath}`;
+  const socialTitle = ogTitle || `${title} | AdmissionsHub`;
+  const socialDescription = ogDescription || description;
+  const resolvedImage = ogImage.startsWith("http") ? ogImage : `${BASE_URL}${ogImage}`;
 
   const defaultKeywords = [
     "Colleges in India",
@@ -40,16 +55,16 @@ export function constructSeoMetadata({
       canonical: url,
     },
     openGraph: {
-      title: `${title} | AdmissionsHub`,
-      description,
+      title: socialTitle,
+      description: socialDescription,
       url,
       siteName: "AdmissionsHub Discovery & CMS",
       images: [
         {
-          url: ogImage.startsWith("http") ? ogImage : `${BASE_URL}${ogImage}`,
+          url: resolvedImage,
           width: 1200,
           height: 630,
-          alt: title,
+          alt: ogImageAlt || title,
         },
       ],
       locale: "en_IN",
@@ -57,16 +72,16 @@ export function constructSeoMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | AdmissionsHub`,
-      description,
-      images: [ogImage.startsWith("http") ? ogImage : `${BASE_URL}${ogImage}`],
+      title: socialTitle,
+      description: socialDescription,
+      images: [resolvedImage],
     },
     robots: {
-      index: true,
-      follow: true,
+      index: !noIndex,
+      follow: !noFollow,
       googleBot: {
-        index: true,
-        follow: true,
+        index: !noIndex,
+        follow: !noFollow,
         "max-video-preview": -1,
         "max-image-preview": "large",
         "max-snippet": -1,
@@ -74,4 +89,3 @@ export function constructSeoMetadata({
     },
   };
 }
-

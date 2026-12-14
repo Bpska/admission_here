@@ -6,26 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 interface Props {
-  post: {
-    likesEnabled: boolean;
-    commentsEnabled: boolean;
-    status: string;
-    publishedAt?: string | null;
-    faqsJson: { question: string; answer: string }[];
-    id: string;
-    title: string;
-    metaTitle?: string;
-    metaDescription?: string;
-    featuredImageUrl?: string;
-    tldrSummary: string[];
-    contentMdx: string;
-    relatedCollegeSlug?: string;
-    category: string;
-    tags: string[];
-    showOnWebsiteBlog: boolean;
-    isLiveBlog: boolean;
-    liveUpdatesJson?: { id: string; timestamp: string; headline: string; bodyHtml: string; isPinned: boolean }[];
-  };
+  post: any;
   canPublish: boolean;
 }
 
@@ -45,7 +26,9 @@ export function StaffEditBlogClient({ post, canPublish }: Props) {
       if (json.message?.includes("Draft saved") && isPublish) {
         alert(json.message);
       }
-      router.push(`/admin/staff-blogs/${data.showOnWebsiteBlog ? "website" : "college"}`);
+      router.push(
+        `/admin/staff-blogs/${data.showOnWebsiteBlog ? "website" : "college"}`,
+      );
     } else {
       throw new Error(json.error || "Failed to update article");
     }
@@ -61,38 +44,16 @@ export function StaffEditBlogClient({ post, canPublish }: Props) {
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground">Edit Blog Article</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">
+            Edit Blog Article
+          </h1>
           <p className="text-xs text-muted-foreground">
             Edit your blog post. Changes are saved immediately on submit.
           </p>
         </div>
       </div>
 
-      <BlogMdxEditor
-        initialData={{
-          id: post.id,
-          status: post.status,
-          publishedAt: post.publishedAt,
-        likesEnabled: post.likesEnabled,
-        commentsEnabled: post.commentsEnabled,
-          faqsJson: post.faqsJson,
-          showOnWebsiteBlog: post.showOnWebsiteBlog,
-          title: post.title,
-          metaTitle: post.metaTitle,
-          metaDescription: post.metaDescription,
-          featuredImageUrl: post.featuredImageUrl,
-          tldrSummary: post.tldrSummary,
-          contentMdx: post.contentMdx,
-          relatedCollegeSlug: post.relatedCollegeSlug,
-          category: post.category,
-          tags: post.tags,
-          isLiveBlog: post.isLiveBlog,
-        liveUpdatesJson: post.liveUpdatesJson || [],
-        }}
-        canPublish={canPublish}
-        onSave={handleSave}
-      />
+      <BlogMdxEditor initialData={post} canPublish={canPublish} onSave={handleSave} />
     </div>
   );
 }
-

@@ -13,6 +13,7 @@ import { Plus, Edit, Eye, Radio, Trash2, EyeOff, CalendarClock } from "lucide-re
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
 import { AdminBlogActions } from "./AdminBlogActions";
+import { blogCategoryLabel } from "@/lib/blog-seo/types";
 
 export const revalidate = 0;
 
@@ -150,7 +151,7 @@ export default async function AdminBlogsPage({ searchParams }: { searchParams: P
                   </td>
                   <td className="p-4">
                     <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px]">
-                      {post.category.replace(/_/g, " ")}
+                      {blogCategoryLabel(post)}
                     </span>
                   </td>
                   <td className="p-4">{staffDisplayName(post.author)}</td>

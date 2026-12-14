@@ -73,10 +73,15 @@ model User {
   examScores       Json?        // e.g., { "jee_main_rank": 42500, "category": "GEN", "home_state": "Odisha" }
   managedCollegeId String?      @db.Uuid
   isActive         Boolean      @default(true)
+  bio              String?      @db.Text
+  expertise        String[]     @default([])
+  avatarUrl        String?
+  profileUrl       String?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
   blogPosts        BlogPost[]
+  blogRevisions    BlogRevision[]
   blogImages       BlogImage[]
   reviews          Review[]
   leads            Lead[]
@@ -407,50 +412,92 @@ model BlogImage {
   mimeType   String
   size       Int
   data       Bytes
+  sha256     String?  @db.VarChar(64)
+  altText    String?
+  caption    String?
+  width      Int?
+  height     Int?
+  optimized  Boolean  @default(false)
   createdAt  DateTime @default(now())
   uploader   User?    @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
 
   @@index([uploaderId])
+  @@index([sha256])
 }
 
 model BlogPost {
-  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug             String       @unique
-  title            String
-  metaTitle        String?
-  metaDescription  String?
-  tldrSummary      String[]     // 4-bullet AI/GEO Answer Box at top of blog post
-  contentMdx       String       @db.Text
-  featuredImageUrl String?
-  category         BlogCategory
-  tags             String[]
-  status           PostStatus   @default(DRAFT)
-  showOnWebsiteBlog Boolean     @default(true)
-  likesEnabled     Boolean      @default(true)
-  commentsEnabled  Boolean      @default(true)
-  isLiveBlog       Boolean      @default(false)
-  liveUpdatesJson  Json?        // Array of { id, timestamp, headline, bodyHtml, isPinned }
-  faqsJson         Json?        // Array of { question, answer } for FAQPage JSON-LD
-  authorId         String       @db.Uuid
-  relatedCollegeId String?      @db.Uuid
-  relatedExamId    String?      @db.Uuid
-  viewCount        Int          @default(0)
-  publishedAt      DateTime?
-  searchTsv        Unsupported("tsvector")?
-  embedding        Json?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  id                    String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                  String       @unique
+  title                 String
+  metaTitle             String?
+  metaDescription       String?
+  tldrSummary           String[]     // 4-bullet AI/GEO Answer Box at top of blog post
+  articleSummary        String?      @db.Text
+  keyTakeaways          String[]     @default([])
+  tocEnabled            Boolean      @default(true)
+  contentMdx            String       @db.Text
+  featuredImageUrl      String?
+  featuredImageMetaJson Json?
+  socialMetaJson        Json?
+  canonicalUrl          String?
+  noIndex               Boolean      @default(false)
+  noFollow              Boolean      @default(false)
+  category              BlogCategory
+  tags                  String[]
+  status                PostStatus   @default(DRAFT)
+  editorialStatus       String       @default("DRAFT")
+  showOnWebsiteBlog     Boolean      @default(true)
+  likesEnabled          Boolean      @default(true)
+  commentsEnabled       Boolean      @default(true)
+  isLiveBlog            Boolean      @default(false)
+  liveUpdatesJson       Json?        // Array of { id, timestamp, headline, bodyHtml, isPinned }
+  faqsJson              Json?        // Array of { question, answer } for FAQPage JSON-LD
+  contentStrategyJson   Json?
+  keywordResearchJson   Json?
+  sourcesJson           Json?
+  internalLinksJson     Json?
+  competitorGapJson     Json?
+  seoAuditJson          Json?
+  clusterId             String?      @db.Uuid
+  clusterRole           String?
+  contentType           String?
+  reviewFrequency       String?
+  nextReviewAt          DateTime?
+  assignedReviewer      String?
+  updatePriority        String?
+  updateNotes           String?      @db.Text
+  outdatedFlag          Boolean      @default(false)
+  reviewedByName        String?
+  reviewerDesignation   String?
+  factCheckedByName     String?
+  lastReviewedAt        DateTime?
+  lastVerifiedAt        DateTime?
+  authorId              String       @db.Uuid
+  relatedCollegeId      String?      @db.Uuid
+  relatedExamId         String?      @db.Uuid
+  viewCount             Int          @default(0)
+  publishedAt           DateTime?
+  searchTsv             Unsupported("tsvector")?
+  embedding             Json?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
 
-  author           User         @relation(fields: [authorId], references: [id])
-  relatedCollege   College?     @relation(fields: [relatedCollegeId], references: [id], onDelete: SetNull)
-  relatedExam      Exam?        @relation(fields: [relatedExamId], references: [id], onDelete: SetNull)
-  generatedLeads   Lead[]
-  visits           BlogVisit[]
-  qualifiedViews   BlogQualifiedView[]
-  likes            BlogLike[]
-  comments         BlogComment[]
+  author                User         @relation(fields: [authorId], references: [id])
+  relatedCollege        College?     @relation(fields: [relatedCollegeId], references: [id], onDelete: SetNull)
+  relatedExam           Exam?        @relation(fields: [relatedExamId], references: [id], onDelete: SetNull)
+  cluster               BlogTopicCluster? @relation(fields: [clusterId], references: [id], onDelete: SetNull)
+  generatedLeads        Lead[]
+  visits                BlogVisit[]
+  qualifiedViews        BlogQualifiedView[]
+  likes                 BlogLike[]
+  comments              BlogComment[]
+  revisions             BlogRevision[]
+  slugRedirects         BlogSlugRedirect[]
+  factReports           BlogFactReport[]
 
   @@index([status, category, publishedAt(sort: Desc)])
+  @@index([clusterId])
+  @@index([nextReviewAt])
 }
 
 model Lead {
@@ -939,4 +986,72 @@ model HeroSliderConfig {
   id              String   @id @default("default")
   intervalSeconds Int      @default(5)
   updatedAt       DateTime @updatedAt
+}
+
+model BlogTopicCluster {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String     @unique
+  mainTopic       String
+  pillarBlogId    String?    @db.Uuid
+  relatedKeywords String[]   @default([])
+  futureTopics    String[]   @default([])
+  notes           String?    @db.Text
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  blogs           BlogPost[]
+}
+
+model BlogRevision {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  blogId          String   @db.Uuid
+  editorId        String?  @db.Uuid
+  editorName      String?
+  title           String
+  contentMdx      String   @db.Text
+  metaTitle       String?
+  metaDescription String?
+  note            String?
+  createdAt       DateTime @default(now())
+  blog            BlogPost @relation(fields: [blogId], references: [id], onDelete: Cascade)
+  editor          User?    @relation(fields: [editorId], references: [id], onDelete: SetNull)
+
+  @@index([blogId, createdAt(sort: Desc)])
+}
+
+model BlogSlugRedirect {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fromSlug  String   @unique
+  toSlug    String
+  blogId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  blog      BlogPost @relation(fields: [blogId], references: [id], onDelete: Cascade)
+
+  @@index([blogId])
+}
+
+model BlogAiJob {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  blogId     String?  @db.Uuid
+  actorId    String   @db.Uuid
+  topic      String
+  mode       String   @default("advanced")
+  status     String   @default("PENDING")
+  stagesJson Json?
+  resultJson Json?
+  error      String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([actorId, createdAt(sort: Desc)])
+}
+
+model BlogFactReport {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  blogId    String   @db.Uuid
+  details   String   @db.Text
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+  blog      BlogPost @relation(fields: [blogId], references: [id], onDelete: Cascade)
+
+  @@index([blogId, status])
 }

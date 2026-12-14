@@ -9,6 +9,7 @@ import { BlogAnalyticsCards } from "@/components/admin/BlogAnalyticsCards";
 import { publishDueScheduledBlogs } from "@/lib/blog-schedule";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
+import { blogCategoryLabel } from "@/lib/blog-seo/types";
 import { db } from "@/lib/db";
 import { auth } from "@/lib/auth/config";
 import Link from "next/link";
@@ -256,7 +257,7 @@ export default async function StaffBlogDashboardPage({ searchParams }: { searchP
                     </td>
                     <td className="p-4">
                       <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold text-[10px]">
-                        {post.category.replace(/_/g, " ")}
+                        {blogCategoryLabel(post)}
                       </span>
                     </td>
                     {isSuperAdmin && <td className="p-4">{staffDisplayName(post.author)}</td>}
