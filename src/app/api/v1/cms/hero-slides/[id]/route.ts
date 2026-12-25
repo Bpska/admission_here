@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { isSameSiteRequest } from "@/lib/security";
@@ -41,7 +41,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Slide not found." }, { status: 404 });
     }
 
-    revalidatePath("/");
+    await revalidatePublicPaths(["/"]);
     return NextResponse.json({ slide });
   } catch (err) {
     return NextResponse.json(
@@ -74,7 +74,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Slide not found or already deleted." }, { status: 404 });
     }
 
-    revalidatePath("/");
+    await revalidatePublicPaths(["/"]);
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Unable to delete slide." }, { status: 500 });

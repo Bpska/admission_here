@@ -3,6 +3,7 @@ import { RichTextEditor } from "./RichTextEditor";
 import { ImageUploadField } from "./ImageUploadField";
 import { useEffect, useState } from "react";
 import { ADMIN_RESOURCES } from "@/lib/admin-data-config";
+import { createClientId } from "@/lib/client-id";
 
 export type OnboardingDraft = Record<"offerings" | "cutoffs" | "placements" | "rankings", Record<string, any>[]>;
 export const emptyOnboardingDraft = (): OnboardingDraft => ({ offerings: [], cutoffs: [], placements: [], rankings: [] });
@@ -43,7 +44,7 @@ export function CollegeOnboardingSections({ value, onChange, disabled, onBusyCha
   return <>
     {error && <div role="alert" className="rounded-lg border p-3 text-sm text-red-700">{error} <button type="button" className="underline" onClick={() => setAttempt(attempt + 1)}>Retry</button></div>}
     {(["offerings", "placements"] as const).map(resource => <section key={resource} id={`college-${resource}`} className="scroll-mt-6 space-y-4 rounded-2xl border bg-card p-6">
-      <div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-bold">{ADMIN_RESOURCES[resource].label}</h2><button type="button" disabled={busy} className="rounded-lg border px-3 py-2 text-xs text-primary" onClick={() => onChange({ ...value, [resource]: [...value[resource], { clientId: crypto.randomUUID(), ...Object.fromEntries(ADMIN_RESOURCES[resource].fields.map(field => [field.key, field.options?.[0] || ""])) }] })}>Add {resource === "offerings" ? "course" : "record"}</button></div>
+      <div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-bold">{ADMIN_RESOURCES[resource].label}</h2><button type="button" disabled={busy} className="rounded-lg border px-3 py-2 text-xs text-primary" onClick={() => onChange({ ...value, [resource]: [...value[resource], { clientId: createClientId(), ...Object.fromEntries(ADMIN_RESOURCES[resource].fields.map(field => [field.key, field.options?.[0] || ""])) }] })}>Add {resource === "offerings" ? "course" : "record"}</button></div>
       {resource === "offerings" && <p className="text-xs text-muted-foreground">Type the course name, degree, stream, duration, eligibility and fee details directly. These records are stored when you save the college. Amounts are in rupees.</p>}
       {value[resource].length === 0 && <p className="text-sm text-muted-foreground">No records added. This section is optional.</p>}
       {value[resource].map((row, index) => <div key={row.clientId} className="space-y-3 rounded-xl border p-4">

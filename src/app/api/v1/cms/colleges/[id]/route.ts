@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { checkAdminAccess, canAccessCollege } from "@/lib/auth/staff-guard";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { OwnershipType, ApprovalActionType, ApprovalStatus } from "@prisma/client";
 import { z } from "zod";
 import { validateCustomNavbarFilter } from "@/lib/custom-navbar-filters";
@@ -122,11 +122,13 @@ export async function PATCH(
 
     // Revalidate public caches
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/colleges");
-      revalidatePath(`/colleges/${updated.slug}`);
-      revalidatePath(`/college/${updated.slug}`);
-      revalidatePath("/sitemap.xml");
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/colleges",
+        `/colleges/${updated.slug}`,
+        `/college/${updated.slug}`,
+        "/sitemap.xml",
+      ]);
     } catch {
       // non-blocking
     }
@@ -174,9 +176,12 @@ export async function DELETE(
     await db.college.delete({ where: { id } });
 
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/colleges");
-      revalidatePath(`/college/${existing.slug}`);
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/colleges",
+        `/college/${existing.slug}`,
+        "/sitemap.xml",
+      ]);
     } catch {
       // non-blocking
     }

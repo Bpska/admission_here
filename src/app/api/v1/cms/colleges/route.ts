@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { checkAdminAccess, collegeScope } from "@/lib/auth/staff-guard";
 import { OwnershipType, ApprovalActionType, ApprovalStatus } from "@prisma/client";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { createCollegeProfile } from "@/lib/create-college-profile";
 import { validateCustomNavbarFilter } from "@/lib/custom-navbar-filters";
 import { CollegeCreateSchema } from "@/lib/college-validation";
@@ -55,11 +55,13 @@ export async function DELETE(req: NextRequest) {
     }
     const result = await deleteSelectedColleges(parsed.data.ids);
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/admin/colleges");
-      revalidatePath("/colleges");
-      revalidatePath("/sitemap.xml");
-      for (const college of result.colleges) revalidatePath(`/college/${college.slug}`, "layout");
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/admin/colleges",
+        "/colleges",
+        "/sitemap.xml",
+        ...result.colleges.map((college) => ({ path: `/college/${college.slug}`, type: "layout" as const })),
+      ]);
     } catch {
       // Cache refresh must not turn a committed deletion into an error response.
     }
@@ -141,10 +143,12 @@ export async function POST(req: NextRequest) {
     const college = await db.$transaction(tx => createCollegeProfile(tx, parsed.data, access.userId));
 
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/colleges");
-      revalidatePath(`/college/${college.slug}`);
-      revalidatePath("/sitemap.xml");
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/colleges",
+        `/college/${college.slug}`,
+        "/sitemap.xml",
+      ]);
     } catch {
       // non-blocking
     }

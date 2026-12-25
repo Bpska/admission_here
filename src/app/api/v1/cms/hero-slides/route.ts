@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { imageMimeType } from "@/lib/image-format";
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
       isActive: wantActive,
     });
 
-    revalidatePath("/");
+    await revalidatePublicPaths(["/"]);
     return NextResponse.json({ slide }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
@@ -150,7 +150,7 @@ export async function PATCH(request: Request) {
 
     await batchUpdateHeroSlider(parsed.data);
 
-    revalidatePath("/");
+    await revalidatePublicPaths(["/"]);
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Unable to update hero slider settings." }, { status: 500 });

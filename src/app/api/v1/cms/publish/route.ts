@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { generateEmbedding } from "@/lib/ai/embeddings";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { PostStatus } from "@prisma/client";
 import { z } from "zod";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
@@ -56,11 +56,13 @@ export async function POST(req: NextRequest) {
 
     // 3. On-Demand ISR Revalidation
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${updatedPost.slug}`);
-      revalidatePath("/sitemap.xml");
-      revalidatePath("/llms.txt");
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/blog",
+        `/blog/${updatedPost.slug}`,
+        "/sitemap.xml",
+        "/llms.txt",
+      ]);
     } catch (e) {
       console.warn("ISR revalidation notice:", e);
     }

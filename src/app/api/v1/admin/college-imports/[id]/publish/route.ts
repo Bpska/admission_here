@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import {
   importAccess,
@@ -24,7 +24,11 @@ export async function POST(
       .strict()
       .parse(JSON.parse((await limitedBody(request, 2048)).toString("utf8")));
     const job = await publishImportedColleges(id, version);
-    revalidatePath("/", "layout");
+    await revalidatePublicPaths([
+      { path: "/", type: "layout" },
+      "/colleges",
+      "/sitemap.xml",
+    ]);
     return NextResponse.json(job, { headers: privateHeaders });
   } catch (error) {
     return importError(error);

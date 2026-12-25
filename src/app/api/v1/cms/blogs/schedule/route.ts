@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { BlogCategory, PostStatus } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import { auth } from "@/lib/auth/config";
 import { db } from "@/lib/db";
@@ -157,10 +157,13 @@ export async function POST(req: NextRequest) {
       );
 
       try {
-        revalidatePath("/", "layout");
-        revalidatePath("/blog");
-        revalidatePath("/admin/blogs");
-        revalidatePath("/admin/staff-blogs");
+        await revalidatePublicPaths([
+          { path: "/", type: "layout" },
+          "/blog",
+          "/sitemap.xml",
+          "/admin/blogs",
+          "/admin/staff-blogs",
+        ]);
       } catch {
         /* ignore */
       }
@@ -222,10 +225,13 @@ export async function POST(req: NextRequest) {
     );
 
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/blog");
-      revalidatePath("/admin/blogs");
-      revalidatePath("/admin/staff-blogs");
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/blog",
+        "/sitemap.xml",
+        "/admin/blogs",
+        "/admin/staff-blogs",
+      ]);
     } catch {
       /* ignore */
     }

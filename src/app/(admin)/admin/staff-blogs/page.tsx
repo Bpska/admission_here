@@ -10,6 +10,7 @@ import { publishDueScheduledBlogs } from "@/lib/blog-schedule";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
 import { blogCategoryLabel } from "@/lib/blog-seo/types";
+import { publicPortalUrl } from "@/lib/app-ports";
 import { db } from "@/lib/db";
 import { auth } from "@/lib/auth/config";
 import Link from "next/link";
@@ -283,7 +284,7 @@ export default async function StaffBlogDashboardPage({ searchParams }: { searchP
                       <div className="flex items-center justify-end gap-2">
                         {post.status === "PUBLISHED" && (
                           <Link
-                            href={publicHrefs.get(post.id) || `/blog/${post.slug}`}
+                            href={publicPortalUrl(publicHrefs.get(post.id) || `/blog/${post.slug}`)}
                             target="_blank"
                             className="p-1.5 rounded-lg border hover:bg-accent text-muted-foreground"
                             title="View Live"

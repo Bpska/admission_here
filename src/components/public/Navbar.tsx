@@ -26,11 +26,27 @@ import {
 import { AiSearchCommandBar } from "../ai/AiSearchCommandBar";
 import { portalDestination } from "@/lib/portal-navigation";
 import { staffDisplayName } from "@/lib/staff-display";
+import { adminPortalUrl } from "@/lib/app-ports";
 
 export function Navbar({ categories = [], exams = [], account }: { categories?: NavCategory[]; exams?: PublicExamSummary[]; account?: { name: string; role: string; designation?: string | null; managedCollegeId?: string | null } | null }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [loginMenuOpen, setLoginMenuOpen] = useState(false);
+  const [clientOrigin, setClientOrigin] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    setClientOrigin(window.location.origin);
+  }, []);
+
+  const accountHref = account
+    ? (() => {
+        const dest = portalDestination(account.role, account.managedCollegeId);
+        return dest.startsWith("/admin") || dest.startsWith("/partner")
+          ? adminPortalUrl(dest, clientOrigin)
+          : dest;
+      })()
+    : "/login?callbackUrl=%2Fstudent";
+  const adminPortalLoginHref = adminPortalUrl("/login?callbackUrl=%2Fadmin", clientOrigin);
 
   // Active hover category for the stream bar
   const [activeCategoryKey, setActiveCategoryKey] = useState<string | null>(null);
@@ -137,11 +153,7 @@ export function Navbar({ categories = [], exams = [], account }: { categories?: 
                   >
                     <Link
                       role="menuitem"
-                      href={
-                        account
-                          ? portalDestination(account.role, account.managedCollegeId)
-                          : "/login?callbackUrl=%2Fstudent"
-                      }
+                      href={accountHref}
                       title={
                         account
                           ? `Signed in as ${staffDisplayName(account)}`
@@ -163,7 +175,7 @@ export function Navbar({ categories = [], exams = [], account }: { categories?: 
                     {(!account || account.role !== "STUDENT") && (
                       <Link
                         role="menuitem"
-                        href="/login?callbackUrl=%2Fadmin"
+                        href={adminPortalLoginHref}
                         onClick={() => setLoginMenuOpen(false)}
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold text-slate-800 hover:bg-[#1a3068] hover:text-white transition-colors"
                       >
@@ -342,11 +354,11 @@ export function Navbar({ categories = [], exams = [], account }: { categories?: 
 
             {/* Quick Links */}
             <div className="pt-3 border-t border-slate-200 space-y-2">
-              <Link href={account ? portalDestination(account.role, account.managedCollegeId) : "/login?callbackUrl=%2Fstudent"} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 p-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold">
+              <Link href={accountHref} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 p-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold">
                 <UserCheck className="w-4 h-4" />{account ? "My account" : "User login / Create account"}
               </Link>
               <Link
-                href="/login?callbackUrl=%2Fadmin"
+                href={adminPortalLoginHref}
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800"
               >

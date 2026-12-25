@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -59,7 +59,7 @@ async function handle(request: Request, context: { params: Promise<{ resource: s
       return json({ success: true, pendingApproval: true, requestId: approval.id, message: "Submitted for administrator approval. Public data will update after approval." });
     }
     const row = await db.$transaction(tx => applyDataMutation(tx, mutation, access.userId), { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    revalidatePath("/", "layout");
+    await revalidatePublicPaths([{ path: "/", type: "layout" }]);
     return json({ success: true, row: resource === "users" ? { id: row.id } : row });
   } catch (error) {
     if (error instanceof z.ZodError) return json({ error: error.issues[0]?.message || "Invalid data" }, 400);

@@ -146,7 +146,7 @@ export function SummaryTakeawaysPanel({
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => onTakeawaysChange([...keyTakeaways, ""])}
+                onClick={() => onTakeawaysChange(["", ...keyTakeaways])}
                 className="rounded-md border px-2.5 py-1 text-[11px] font-semibold hover:bg-accent flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="h-3 w-3" /> Add point

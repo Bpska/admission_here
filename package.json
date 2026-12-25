@@ -4,8 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:public": "node scripts/run-single-mode.cjs public dev",
+    "dev:admin": "node scripts/run-single-mode.cjs admin dev",
+    "dev:split": "node scripts/run-split-servers.cjs dev",
     "build": "next build",
+    "build:split": "node scripts/run-split-servers.cjs build",
     "start": "next start",
+    "start:split": "node scripts/run-split-servers.cjs start",
     "prestart": "node scripts/prepare-blog-analytics.cjs",
     "lint": "next lint",
     "db:push": "prisma db push",

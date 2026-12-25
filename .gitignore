@@ -1,6 +1,10 @@
 node_modules/
 .next/
+.next-public/
+.next-admin/
 .next-dev/
+.next-dev-public/
+.next-dev-admin/
 .env
 .env.*
 !.env.example

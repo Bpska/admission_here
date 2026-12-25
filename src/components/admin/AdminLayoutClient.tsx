@@ -59,9 +59,9 @@ export function AdminLayoutClient({
   }
 
   return (
-    <div className="h-dvh flex overflow-hidden bg-muted/20">
+    <div className="min-h-dvh flex bg-muted/20">
       {/* Desktop navigation can be hidden to give the content more room. */}
-      {desktopSidebarOpen && <div id="admin-desktop-sidebar" className="hidden lg:block w-60 xl:w-64 h-full shrink-0">
+      {desktopSidebarOpen && <div id="admin-desktop-sidebar" className="hidden lg:block w-60 xl:w-64 lg:sticky lg:top-0 lg:h-dvh shrink-0">
         <AdminSidebar
           role={role}
           permissions={permissions}
@@ -94,9 +94,9 @@ export function AdminLayoutClient({
       )}
 
       {/* Main Content Area */}
-      <div inert={mobileSidebarOpen} className="flex-1 flex flex-col min-w-0 min-h-0">
+      <div inert={mobileSidebarOpen} className="flex-1 flex flex-col min-w-0">
         {/* Admin Top Header */}
-        <header className="h-16 shrink-0 border-b bg-card px-3 sm:px-6 flex items-center justify-between z-30 shadow-2xs gap-3">
+        <header className="sticky top-0 h-16 shrink-0 border-b bg-card px-3 sm:px-6 flex items-center justify-between z-30 shadow-2xs gap-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               ref={desktopToggleRef}
@@ -166,7 +166,7 @@ export function AdminLayoutClient({
         </header>
 
         {/* Content Viewport */}
-        <main id="admin-main-content" className="flex-1 overflow-y-auto overscroll-contain min-w-0 min-h-0 p-3 sm:p-6 xl:p-8">
+        <main id="admin-main-content" className="flex-1 min-w-0 p-3 sm:p-6 xl:p-8">
           <div className="admin-content mx-auto w-full min-w-0 max-w-screen-2xl">{children}</div>
         </main>
       </div>

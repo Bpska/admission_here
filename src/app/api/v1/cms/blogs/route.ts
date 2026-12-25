@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { generateEmbedding } from "@/lib/ai/embeddings";
 import { PostStatus, BlogCategory, Prisma } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import { auth } from "@/lib/auth/config";
 import { validateBlogImages } from "@/lib/blog-images";
@@ -575,14 +575,14 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${post.slug}`);
-      if (previousPost && previousPost.slug !== post.slug) {
-        revalidatePath(`/blog/${previousPost.slug}`);
-      }
-      revalidatePath("/sitemap.xml");
-      revalidatePath("/llms.txt");
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/blog",
+        `/blog/${post.slug}`,
+        ...(previousPost && previousPost.slug !== post.slug ? [`/blog/${previousPost.slug}`] : []),
+        "/sitemap.xml",
+        "/llms.txt",
+      ]);
     } catch (e) {
       console.warn("Revalidation warning:", e);
     }

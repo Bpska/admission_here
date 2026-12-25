@@ -13,7 +13,13 @@ class LoginRateLimitError extends CredentialsSignin {
 export const { handlers, signIn, signOut, auth } = NextAuth({
   // Auth.js rewrites requests to this configured canonical URL. Explicitly
   // support NEXTAUTH_URL in production as well as its AUTH_URL replacement.
-  trustHost: Boolean(process.env.AUTH_URL || process.env.NEXTAUTH_URL || process.env.NODE_ENV !== "production"),
+  trustHost: Boolean(
+    process.env.AUTH_URL ||
+      process.env.NEXTAUTH_URL ||
+      process.env.APP_MODE === "admin" ||
+      process.env.APP_MODE === "public" ||
+      process.env.NODE_ENV !== "production",
+  ),
   providers: [
     Credentials({
       name: "credentials",

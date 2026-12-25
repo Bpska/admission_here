@@ -19,6 +19,7 @@ import {
   Layers,
 } from "lucide-react";
 import { toDateTimeLocalValue } from "@/lib/blog-schedule";
+import { createClientId } from "@/lib/client-id";
 
 export interface CalendarBlogPost {
   id: string;
@@ -81,7 +82,7 @@ function makeEmptyRow(dayStr: string, hourOffset = 0): BatchBlogRow {
   const baseDate = new Date(`${dayStr}T09:00`);
   baseDate.setHours(baseDate.getHours() + hourOffset);
   return {
-    key: crypto.randomUUID(),
+    key: createClientId(),
     title: "",
     category: "CUTOFF_ANALYSIS",
     showOnWebsiteBlog: true,

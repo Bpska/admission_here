@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { isSameSiteRequest } from "@/lib/security";
 import { limitedBody } from "@/lib/college-import/http";
@@ -25,7 +25,11 @@ export async function DELETE(request: Request) {
   try {
     const result = await deleteSelectedColleges(selection.data.ids);
     try {
-      revalidatePath("/", "layout");
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/colleges",
+        "/sitemap.xml",
+      ]);
     } catch (error) {
       console.error("Bulk college delete cache refresh failed", error);
     }

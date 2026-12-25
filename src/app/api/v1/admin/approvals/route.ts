@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { Prisma } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import { validateCustomNavbarFilter } from "@/lib/custom-navbar-filters";
 import { createCollegeProfile } from "@/lib/create-college-profile";
@@ -57,7 +57,7 @@ export async function PATCH(request: Request) {
       }
       await tx.staffActivityLog.create({ data: { staffId: proposal.staffId, collegeId, action: status, details: `${access.userName}: ${status}. ${adminFeedback || ""}` } });
     });
-    revalidatePath("/", "layout");
+    await revalidatePublicPaths([{ path: "/", type: "layout" }]);
     return NextResponse.json({ success: true, status, message: action === "APPROVE" ? "Approved changes are now published." : action === "REJECT" ? "Request rejected. Published data is unchanged." : "Revision requested. Staff can submit a corrected request." });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: error.issues[0]?.message }, { status: 400 });

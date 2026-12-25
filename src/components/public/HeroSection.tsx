@@ -7,9 +7,6 @@ import {
   Calculator,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Sparkles,
-  TrendingUp,
 } from "lucide-react";
 import { HeroSearchBox } from "@/components/public/HeroSearchBox";
 import type { PublicHeroSlide } from "@/lib/hero-slider";
@@ -20,8 +17,6 @@ interface HeroSectionProps {
   popularItems: { label: string; href: string }[];
   streams: string[];
   locations: { state: string; district: string }[];
-  examCount: number;
-  cutoffCount: number;
   firstExamSlug: string | null;
 }
 
@@ -31,8 +26,6 @@ export function HeroSection({
   popularItems,
   streams,
   locations,
-  examCount,
-  cutoffCount,
   firstExamSlug,
 }: HeroSectionProps) {
   // trackIndex spans 0..slides.length (where slides.length is the cloned first slide for seamless infinite forward loop)
@@ -225,55 +218,6 @@ export function HeroSection({
                 </Link>
               )}
             </div>
-          </div>
-
-          {/* Frosted Glass KPI Highlight Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 max-w-3xl mx-auto pt-8 border-t border-white/20">
-            <Link
-              href={firstExamSlug ? `/exams/${firstExamSlug}` : "/colleges"}
-              className="group p-4 rounded-2xl bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/20 text-left transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-2xl sm:text-3xl font-black text-emerald-300">
-                  {examCount.toLocaleString("en-IN")}
-                </span>
-                <span className="w-8 h-8 rounded-lg bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 flex items-center justify-center">
-                  <FileText className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="text-xs text-white font-bold mt-1.5">Entrance Exams</div>
-              <div className="text-[11px] text-white/80">Dates, syllabus &amp; patterns</div>
-            </Link>
-
-            <Link
-              href={firstExamSlug ? `/college-predictor/${firstExamSlug}` : "/colleges"}
-              className="group p-4 rounded-2xl bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/20 text-left transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-2xl sm:text-3xl font-black text-amber-300">
-                  {cutoffCount.toLocaleString("en-IN")}
-                </span>
-                <span className="w-8 h-8 rounded-lg bg-rose-400/20 border border-rose-300/30 text-rose-200 flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="text-xs text-white font-bold mt-1.5">Cutoff Ranks</div>
-              <div className="text-[11px] text-white/80">Verified closing ranks</div>
-            </Link>
-
-            <Link
-              href="/blog"
-              className="group p-4 rounded-2xl bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/20 text-left transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-2xl sm:text-3xl font-black text-sky-200">Free</span>
-                <span className="w-8 h-8 rounded-lg bg-amber-400/20 border border-amber-300/30 text-amber-200 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="text-xs text-white font-bold mt-1.5">Expert Guidance</div>
-              <div className="text-[11px] text-white/80">Counseling &amp; exam updates</div>
-            </Link>
           </div>
         </div>
 

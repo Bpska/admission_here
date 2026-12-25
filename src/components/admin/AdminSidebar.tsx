@@ -3,7 +3,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import { publicPortalUrl } from "@/lib/app-ports";
 import { 
   LayoutDashboard, 
   Building2, 
@@ -19,6 +21,7 @@ import {
   CheckSquare,
   MailCheck,
   Images,
+  ExternalLink,
   X
 } from "lucide-react";
 
@@ -89,6 +92,12 @@ export function AdminSidebar({
     role !== "SUPER_ADMIN" && permissions.includes("blogs")
       ? { label: "Blogs", href: "/admin/staff-blogs", icon: FileText, permission: "blogs-staff" as any }
       : null;
+
+  const [clientOrigin, setClientOrigin] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setClientOrigin(window.location.origin);
+  }, []);
+  const liveSiteHref = publicPortalUrl("/", clientOrigin);
 
   return (
     <aside
@@ -185,6 +194,15 @@ export function AdminSidebar({
             <p className="text-[10px] text-blue-300 truncate">{userEmail}</p>
           </div>
         </div>
+        <a
+          href={liveSiteHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex w-full items-center gap-2 px-3 py-2 rounded-lg text-xs text-sky-200 hover:bg-white/10 hover:text-white"
+        >
+          <ExternalLink className="w-4 h-4" />
+          <span>View Landing Site</span>
+        </a>
         <button type="button" onClick={() => signOut({ callbackUrl: "/login" })} className="flex w-full items-center gap-2 px-3 py-2 rounded-lg text-xs text-blue-200 hover:bg-white/10 hover:text-white">
           <LogOut className="w-4 h-4" />Sign out
         </button>

@@ -2,7 +2,7 @@ import { validateBlogDestination } from "@/lib/blog-destination";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { PostStatus, BlogCategory } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/public-sync";
 import { z } from "zod";
 import { auth } from "@/lib/auth/config";
 import { validateBlogImages } from "@/lib/blog-images";
@@ -133,9 +133,12 @@ export async function PATCH(
     const post = await db.blogPost.update({ where: { id }, data: updateData });
 
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${post.slug}`);
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/blog",
+        `/blog/${post.slug}`,
+        "/sitemap.xml",
+      ]);
     } catch {
       /* ignore */
     }
@@ -189,9 +192,12 @@ export async function DELETE(
     await db.blogPost.delete({ where: { id } });
 
     try {
-      revalidatePath("/", "layout");
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${existing.slug}`);
+      await revalidatePublicPaths([
+        { path: "/", type: "layout" },
+        "/blog",
+        `/blog/${existing.slug}`,
+        "/sitemap.xml",
+      ]);
     } catch {
       /* ignore */
     }

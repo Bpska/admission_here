@@ -1,7 +1,21 @@
 import type { MetadataRoute } from "next";
+import { getAppMode, getPublicSiteOrigin } from "@/lib/app-ports";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in";
+  if (getAppMode() === "admin") {
+    return {
+      rules: [
+        {
+          userAgent: "*",
+          disallow: ["/"],
+        },
+      ],
+    };
+  }
+
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.NEXT_PUBLIC_PUBLIC_URL ? getPublicSiteOrigin() : "https://admissionshub.in");
 
   return {
     rules: [

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { FieldIssueBanner } from "./FieldIssueBanner";
 import { SelectWithCustom } from "./SelectWithCustom";
+import { createClientId } from "@/lib/client-id";
 import {
   ShieldCheck,
   Plus,
@@ -60,7 +61,7 @@ export function OfficialSourcesPanel({
 
   function addBlankSource(preset?: (typeof PRESET_BODIES)[number]) {
     const item: OfficialSourceItem = {
-      id: crypto.randomUUID(),
+      id: createClientId(),
       name: preset?.name || "",
       organization: preset?.org || "",
       url: preset?.url || "",
@@ -72,7 +73,7 @@ export function OfficialSourcesPanel({
       verifiedBy: "",
       notes: "",
     };
-    onChange([...sources, item]);
+    onChange([item, ...sources]);
     setOpen(true);
   }
 

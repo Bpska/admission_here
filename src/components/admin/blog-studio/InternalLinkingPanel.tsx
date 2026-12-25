@@ -106,7 +106,7 @@ export function InternalLinkingPanel({
     setLinkError("");
     onInternalLinksChange({
       ...internalLinks,
-      relatedNewsLinks: [...relatedNewsLinks, { ...item, url: normalizedUrl }],
+      relatedNewsLinks: [{ ...item, url: normalizedUrl }, ...relatedNewsLinks],
     });
   }
 

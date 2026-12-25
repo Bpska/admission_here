@@ -45,9 +45,7 @@ export const metadata = constructSeoMetadata({
 
 export default async function HomePage() {
   await publishDueScheduledBlogs();
-  const [examCount, cutoffCount, streamRows, locationRows, heroSlider] = await Promise.all([
-    db.exam.count(),
-    db.examCutoff.count({ where: { collegeCourse: { college: { isPublished: true } } } }),
+  const [streamRows, locationRows, heroSlider] = await Promise.all([
     db.course.findMany({
       where: { offerings: { some: { college: { isPublished: true } } } },
       select: { stream: true },
@@ -153,8 +151,6 @@ export default async function HomePage() {
         }))}
         streams={availableStreams}
         locations={availableLocations}
-        examCount={examCount}
-        cutoffCount={cutoffCount}
         firstExamSlug={entranceExams[0]?.slug || null}
       />
 

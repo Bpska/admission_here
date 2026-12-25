@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { FieldIssueBanner } from "./FieldIssueBanner";
+import { createClientId } from "@/lib/client-id";
 import {
   Search,
   Sparkles,
@@ -196,7 +197,7 @@ export function KeywordResearchPanel({
       return;
     }
     const item: KeywordItem = {
-      id: crypto.randomUUID(),
+      id: createClientId(),
       keyword: trimmed,
       category: newCat,
       intent: strategy.primaryIntent || "Informational",

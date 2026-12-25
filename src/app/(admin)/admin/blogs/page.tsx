@@ -14,6 +14,7 @@ import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
 import { AdminBlogActions } from "./AdminBlogActions";
 import { blogCategoryLabel } from "@/lib/blog-seo/types";
+import { publicPortalUrl } from "@/lib/app-ports";
 
 export const revalidate = 0;
 
@@ -180,7 +181,7 @@ export default async function AdminBlogsPage({ searchParams }: { searchParams: P
                   <td className="p-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Link
-                        href={publicHrefs.get(post.id) || `/blog/${post.slug}`}
+                        href={publicPortalUrl(publicHrefs.get(post.id) || `/blog/${post.slug}`)}
                         target="_blank"
                         className="p-1.5 rounded-lg border hover:bg-accent text-muted-foreground"
                         title="View Live Article"

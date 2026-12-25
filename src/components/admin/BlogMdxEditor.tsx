@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { RichTextEditor } from "./RichTextEditor";
+import { createClientId } from "@/lib/client-id";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Radio,
@@ -472,7 +473,7 @@ export function BlogMdxEditor({
           (f: { question: string }) =>
             !existingNorm.has(f.question.trim().toLowerCase()),
         );
-        setFaqs([...faqs, ...fresh]);
+        setFaqs([...fresh, ...faqs]);
       }
     } finally {
       setFaqBusy(false);
@@ -691,7 +692,27 @@ export function BlogMdxEditor({
 
         {isLiveBlog && (
           <section className="bg-card border rounded-xl p-5 space-y-4">
-            <h2 className="font-bold">Live updates</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-bold">Live updates</h2>
+              <button
+                type="button"
+                className="border px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-accent cursor-pointer"
+                onClick={() =>
+                  setLiveUpdates((items) => [
+                    {
+                      id: createClientId(),
+                      timestamp: new Date().toISOString(),
+                      headline: "",
+                      bodyHtml: "",
+                      isPinned: false,
+                    },
+                    ...items,
+                  ])
+                }
+              >
+                Add live update
+              </button>
+            </div>
             {liveUpdates.map((update, index) => (
               <fieldset key={update.id} className="border rounded-lg p-3 space-y-2">
                 <label className="block text-xs">
@@ -775,24 +796,6 @@ export function BlogMdxEditor({
                 </button>
               </fieldset>
             ))}
-            <button
-              type="button"
-              className="border px-3 py-2 rounded text-sm cursor-pointer"
-              onClick={() =>
-                setLiveUpdates((items) => [
-                  ...items,
-                  {
-                    id: crypto.randomUUID(),
-                    timestamp: new Date().toISOString(),
-                    headline: "",
-                    bodyHtml: "",
-                    isPinned: false,
-                  },
-                ])
-              }
-            >
-              Add live update
-            </button>
           </section>
         )}
 
@@ -1178,7 +1181,7 @@ export function BlogMdxEditor({
                 disabled={saving}
                 className="rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer"
                 onClick={() =>
-                  setFaqs((items) => [...items, { question: "", answer: "" }])
+                  setFaqs((items) => [{ question: "", answer: "" }, ...items])
                 }
               >
                 Add question
