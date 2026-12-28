@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { X, CheckCircle2, FileText, Send, Sparkles, Phone, User, GraduationCap, AlertCircle } from "lucide-react";
 import { LeadCtaType } from "@prisma/client";
+import { trackAnalyticsEvent } from "@/lib/analytics-events";
 
 interface LeadCaptureModalProps {
   open: boolean;
@@ -98,6 +99,12 @@ export function LeadCaptureModal({
       const json = await res.json();
 
       if (res.ok && json.success) {
+        trackAnalyticsEvent("generate_lead", {
+          college_id: collegeId || "general",
+          college_name: collegeName,
+          cta_type: ctaType,
+          stream,
+        });
         setStep("success");
       } else {
         setError(json.error || "Failed to submit application. Please try again.");
