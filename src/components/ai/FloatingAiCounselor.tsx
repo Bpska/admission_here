@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, Sparkles, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { useCollegeComparison } from "@/components/public/CollegeComparison";
 import { AiCounselorDrawer } from "@/components/ai/AiCounselorDrawer";
+import { AiCounselorIcon } from "@/components/ai/AiCounselorIcon";
 import type { PublicExamSummary } from "@/lib/public-site-data";
 
 export function FloatingAiCounselor({
@@ -47,7 +48,7 @@ export function FloatingAiCounselor({
           {!open && (
             <span
               aria-hidden="true"
-              className="ai-halo-ring pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-[#1a3068]/55 via-indigo-500/45 to-[#c41e1e]/55"
+              className="ai-halo-ring pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-[#1a3068]/55 via-blue-500/45 to-violet-500/55"
             />
           )}
 
@@ -56,18 +57,17 @@ export function FloatingAiCounselor({
             onClick={() => setOpen((prev) => !prev)}
             aria-label={open ? "Close AI Counselor chat" : "Open AI Counselor chat"}
             aria-expanded={open}
-            className={`group relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-full text-white ring-2 ring-white/85 transition-all duration-300 cursor-pointer active:scale-95 ${
+            className={`group relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-full text-white ring-2 ring-white/90 transition-all duration-300 cursor-pointer active:scale-95 ${
               open
                 ? "bg-slate-900 hover:bg-slate-800 shadow-xl"
-                : "bg-gradient-to-tr from-[#0f1f4a] via-[#312e81] to-[#c41e1e] shadow-[0_12px_34px_rgba(30,41,59,0.45)] hover:scale-110"
+                : "bg-gradient-to-tr from-[#0f1f4a] via-[#2563eb] to-[#7c3aed] shadow-[0_12px_34px_rgba(37,99,235,0.42)] hover:scale-110"
             }`}
           >
             {open ? (
               <X className="w-6 h-6 transition-transform duration-200 group-hover:rotate-90" />
             ) : (
               <>
-                <Bot className="w-7 h-7 transition-transform duration-300 group-hover:scale-110" />
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 absolute top-2.5 right-2.5 animate-pulse" />
+                <AiCounselorIcon className="w-7 h-7 transition-transform duration-300 group-hover:scale-110" />
                 <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white shadow-xs" />
               </>
             )}

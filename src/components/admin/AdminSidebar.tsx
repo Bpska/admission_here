@@ -21,6 +21,8 @@ import {
   CheckSquare,
   MailCheck,
   Images,
+  Flame,
+  Layers,
   ExternalLink,
   X
 } from "lucide-react";
@@ -41,6 +43,8 @@ export type StaffPermission =
 const navItems = [
   { label: "Dashboard",          href: "/admin",              icon: LayoutDashboard, permission: "dashboard"  as const },
   { label: "Colleges Directory", href: "/admin/colleges",     icon: Building2,        permission: "colleges"   as const },
+  { label: "Most Searched Cards", href: "/admin/most-searched", icon: Flame,        permission: "colleges"   as const },
+  { label: "Discipline Card Order", href: "/admin/discipline-cards", icon: Layers,  permission: "colleges"   as const },
   { label: "Course Catalog", href: "/admin/courses", icon: BookOpen, permission: "colleges" as const },
   { label: "Staff Approvals",    href: "/admin/approvals",    icon: CheckSquare,      permission: "colleges"   as const },
   { label: "Enquiries Desk",     href: "/admin/enquiries",    icon: MailCheck,        permission: "leads"      as const },

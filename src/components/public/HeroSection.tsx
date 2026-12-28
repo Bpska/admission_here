@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  Calculator,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -15,18 +13,12 @@ interface HeroSectionProps {
   slides: PublicHeroSlide[];
   intervalSeconds: number;
   popularItems: { label: string; href: string }[];
-  streams: string[];
-  locations: { state: string; district: string }[];
-  firstExamSlug: string | null;
 }
 
 export function HeroSection({
   slides,
   intervalSeconds,
   popularItems,
-  streams,
-  locations,
-  firstExamSlug,
 }: HeroSectionProps) {
   // trackIndex spans 0..slides.length (where slides.length is the cloned first slide for seamless infinite forward loop)
   const [trackIndex, setTrackIndex] = useState(0);
@@ -102,7 +94,7 @@ export function HeroSection({
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden border-b border-slate-900/20 bg-slate-950 pt-12 sm:pt-16 lg:pt-20 pb-14 sm:pb-20 text-white"
+      className="relative overflow-hidden border-b border-slate-900/20 bg-slate-950 min-h-[540px] sm:min-h-[620px] lg:min-h-[680px] flex flex-col justify-center pt-20 sm:pt-28 lg:pt-32 pb-20 sm:pb-28 lg:pb-32 text-white"
     >
       {/* Background: Admin-controlled infinite forward sliding images OR clean gradient backdrop */}
       {slides.length > 0 ? (
@@ -172,53 +164,42 @@ export function HeroSection({
 
       {/* Foreground Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center space-y-5 sm:space-y-6 max-w-5xl mx-auto">
+        <div className="text-center space-y-6 sm:space-y-7 max-w-5xl mx-auto">
           {/* Main Headline */}
-          <h1 className="text-3xl sm:text-5xl lg:text-[3.35rem] font-black tracking-tight text-white leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
-            Compare Colleges, Check{" "}
+          <h1 className="text-[clamp(1.15rem,4.2vw,3.25rem)] font-black tracking-tight text-white leading-[1.14] whitespace-nowrap drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)]">
+            Explore Better.{" "}
             <span className="bg-gradient-to-r from-amber-300 via-yellow-200 to-sky-200 bg-clip-text text-transparent">
-              Official Cutoffs
-            </span>{" "}
-            &amp; Calculate Admission Odds
+              Compare Smarter.
+            </span>
           </h1>
 
-          {/* Subtitle */}
-          <p className="text-sm sm:text-base text-white/95 max-w-2xl mx-auto leading-relaxed drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
-            Discover universities across India, compare tuition fees and placement records, and evaluate admission cutoffs with verified institutional data.
-          </p>
-
-          {/* Elevated Glass Search Bar */}
-          <div className="pt-2">
-            <div className="rounded-[22px] bg-black/25 p-1.5 sm:p-2 backdrop-blur-md border border-white/25 shadow-2xl">
-              <HeroSearchBox
-                popularItems={popularItems}
-                streams={streams}
-                locations={locations}
-                darkBackdrop
-              />
-            </div>
-
-            {/* Primary & Secondary Action Buttons */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/colleges"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-6 py-2.5 text-sm font-extrabold text-[#1a3068] shadow-lg transition-all hover:bg-amber-50 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <span>Explore All Colleges</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-
-              {firstExamSlug && (
-                <Link
-                  href={`/college-predictor/${firstExamSlug}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/35 bg-black/30 backdrop-blur-md px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-black/45 hover:-translate-y-0.5"
-                >
-                  <Calculator className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                  <span>Rank Predictor</span>
-                </Link>
-              )}
-            </div>
+          {/* Liquid Glass Search Bar (no dropdown filters) */}
+          <div className="pt-1">
+            <HeroSearchBox liquidGlass />
           </div>
+
+          {/* Separate Transparent Liquid Glass Popular Colleges Section */}
+          {popularItems.length > 0 && (
+            <section
+              aria-label="Popular colleges"
+              className="mx-auto max-w-3xl rounded-2xl bg-white/10 backdrop-blur-xl border border-white/25 px-4 py-3 shadow-[0_8px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.3)]"
+            >
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+                <span className="text-white/90 font-bold tracking-wide uppercase text-[11px] mr-1">
+                  Popular:
+                </span>
+                {popularItems.map((item) => (
+                  <Link
+                    key={item.href + item.label}
+                    href={item.href}
+                    className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/28 border border-white/30 text-white text-xs font-semibold backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] transition-all hover:-translate-y-0.5"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Slide Indicator Dots & Caption */}
@@ -240,9 +221,8 @@ export function HeroSection({
                       setTrackIndex(idx);
                     }}
                     aria-label={`Show background slide ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${
-                      idx === activeDotIndex ? "w-6 bg-amber-300" : "w-2 bg-white/50 hover:bg-white/80"
-                    }`}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${idx === activeDotIndex ? "w-6 bg-amber-300" : "w-2 bg-white/50 hover:bg-white/80"
+                      }`}
                   />
                 ))}
               </div>

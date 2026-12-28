@@ -130,6 +130,15 @@ const BatchPatchSchema = z.object({
       }),
     )
     .optional(),
+  popularColleges: z
+    .array(
+      z.object({
+        slug: z.string().trim().min(1).max(120),
+        label: z.string().trim().min(1).max(100),
+      }),
+    )
+    .max(10)
+    .optional(),
 });
 
 export async function PATCH(request: Request) {

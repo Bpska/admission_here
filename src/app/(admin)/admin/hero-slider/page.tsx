@@ -3,6 +3,7 @@ import { checkAdminAccess } from "@/lib/auth/staff-guard";
 import { StaffAccessDenied } from "@/components/admin/StaffAccessDenied";
 import { AdminHeroSliderManager } from "@/components/admin/AdminHeroSliderManager";
 import { getAdminHeroSliderData, MAX_ACTIVE_HERO_SLIDES } from "@/lib/hero-slider";
+import { db } from "@/lib/db";
 
 export const revalidate = 0;
 
@@ -17,7 +18,14 @@ export default async function AdminHeroSliderPage() {
     );
   }
 
-  const { slides, intervalSeconds } = await getAdminHeroSliderData();
+  const [{ slides, intervalSeconds, popularColleges }, publishedColleges] = await Promise.all([
+    getAdminHeroSliderData(),
+    db.college.findMany({
+      where: { isPublished: true },
+      select: { slug: true, name: true, shortName: true, city: true, state: true },
+      orderBy: [{ nirfRank: "asc" }, { name: "asc" }],
+    }),
+  ]);
 
   return (
     <div className="space-y-6 max-w-7xl">
@@ -28,11 +36,11 @@ export default async function AdminHeroSliderPage() {
               <Images className="w-4 h-4" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              Homepage Hero Background Slider
+              Homepage Hero Background &amp; Popular Colleges
             </h1>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Upload up to {MAX_ACTIVE_HERO_SLIDES} background images, control their slide numbering, and set the rotation speed for the homepage hero section.
+            Upload up to {MAX_ACTIVE_HERO_SLIDES} background images, control slide ordering &amp; speed, and choose which popular colleges appear in the hero bar.
           </p>
         </div>
       </div>
@@ -41,6 +49,8 @@ export default async function AdminHeroSliderPage() {
         initialSlides={slides}
         initialIntervalSeconds={intervalSeconds}
         maxActiveSlides={MAX_ACTIVE_HERO_SLIDES}
+        initialPopularColleges={popularColleges}
+        publishedColleges={publishedColleges}
       />
     </div>
   );

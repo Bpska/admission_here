@@ -13,6 +13,8 @@ import { Suspense } from "react";
 import { redirect, notFound } from "next/navigation";
 import { findNavbarFilter } from "@/lib/custom-navbar-filters";
 import { NAVBAR_FILTERS, defaultNavbarFilter } from "@/lib/navbar-filters";
+import { getPublicMostSearchedCardBySlug } from "@/lib/most-searched";
+import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +32,7 @@ interface CollegesPageProps {
     maxFees?: string;
     page?: string;
     navFilter?: string;
+    collection?: string;
   }>;
 }
 
@@ -37,13 +40,19 @@ export async function generateMetadata({ params, searchParams }: CollegesPagePro
   const { filters = [] } = await params;
   const sParams = await searchParams;
   const query = sParams.q?.trim() || "";
-  const selectedFilter = await findNavbarFilter(sParams.navFilter);
+  const [selectedFilter, selectedCollection] = await Promise.all([
+    findNavbarFilter(sParams.navFilter),
+    sParams.collection ? getPublicMostSearchedCardBySlug(sParams.collection) : Promise.resolve(null),
+  ]);
 
   let title = "Top Colleges in India 2027";
   let description =
     "Explore, compare and filter verified Indian colleges by NIRF rankings, cutoffs, tuition fees, and placements.";
 
-  if (query) {
+  if (selectedCollection) {
+    title = selectedCollection.title;
+    description = selectedCollection.description;
+  } else if (query) {
     title = `Search results for ${query}`;
     description = `Find colleges matching ${query}, with fees, rankings, and placement records.`;
   } else if (filters.length > 0) {
@@ -56,9 +65,17 @@ export async function generateMetadata({ params, searchParams }: CollegesPagePro
   }
 
   return constructSeoMetadata({
-    title: selectedFilter?.label || title,
-    description: selectedFilter?.custom ? `Explore ${selectedFilter.label}: compare available colleges, courses, fees and admission information.` : description,
-    canonicalPath: selectedFilter?.custom ? selectedFilter.href : `/colleges/${filters.join("/")}${selectedFilter ? `?navFilter=${encodeURIComponent(selectedFilter.id)}` : ""}`,
+    title: selectedCollection?.title || selectedFilter?.label || title,
+    description: selectedCollection
+      ? selectedCollection.description
+      : selectedFilter?.custom
+        ? `Explore ${selectedFilter.label}: compare available colleges, courses, fees and admission information.`
+        : description,
+    canonicalPath: selectedCollection
+      ? `/colleges?collection=${encodeURIComponent(selectedCollection.slug)}`
+      : selectedFilter?.custom
+        ? selectedFilter.href
+        : `/colleges/${filters.join("/")}${selectedFilter ? `?navFilter=${encodeURIComponent(selectedFilter.id)}` : ""}`,
   });
 }
 
@@ -68,10 +85,14 @@ export default async function CollegesDirectoryPage({
 }: CollegesPageProps) {
   const { filters = [] } = await params;
   const sParams = await searchParams;
-  const selectedFilter = await findNavbarFilter(sParams.navFilter);
+  const [selectedFilter, selectedCollection] = await Promise.all([
+    findNavbarFilter(sParams.navFilter),
+    sParams.collection ? getPublicMostSearchedCardBySlug(sParams.collection) : Promise.resolve(null),
+  ]);
   const filterUrl = selectedFilter ? new URL(selectedFilter.href, "https://local.invalid") : null;
   const query = sParams.q?.trim() || filterUrl?.searchParams.get("q") || "";
   if (sParams.navFilter && !selectedFilter) notFound();
+  if (sParams.collection && !selectedCollection) notFound();
 
   // If a single slug parameter is passed, check if it matches a college profile directly (e.g. /colleges/nit-rourkela)
   if (filters.length === 1) {
@@ -114,6 +135,7 @@ export default async function CollegesDirectoryPage({
   // Build Prisma Where Clause
   const whereClause: Prisma.CollegeWhereInput = {
     isPublished: true,
+    ...(selectedCollection ? { slug: { in: selectedCollection.collegeSlugs } } : {}),
   };
 
   if (query) {
@@ -262,6 +284,10 @@ export default async function CollegesDirectoryPage({
     }),
   ]);
   const availableStreams = streamRows.map((r) => r.stream).filter(Boolean);
+  if (selectedCollection && selectedCollection.collegeSlugs.length > 0) {
+    const orderMap = new Map(selectedCollection.collegeSlugs.map((slug, idx) => [slug, idx]));
+    colleges.sort((a, b) => (orderMap.get(a.slug) ?? 999) - (orderMap.get(b.slug) ?? 999));
+  }
   const availableStates = Array.from(new Set(locationRows.map((r) => r.state.trim()).filter(Boolean))).sort((a, b) =>
     a.localeCompare(b),
   );
@@ -271,6 +297,7 @@ export default async function CollegesDirectoryPage({
 
   const breadcrumbs = [
     { label: "Colleges", href: "/colleges" },
+    ...(selectedCollection ? [{ label: selectedCollection.title, href: `/colleges?collection=${encodeURIComponent(selectedCollection.slug)}` }] : []),
     ...(selectedFilter?.custom ? [{ label: selectedFilter.label, href: selectedFilter.href }] : []),
     ...(targetStream ? [{ label: targetStream, href: `/colleges/${targetStream}` }] : []),
     ...(targetState ? [{ label: targetState }] : []),
@@ -288,28 +315,45 @@ export default async function CollegesDirectoryPage({
       <Breadcrumbs items={breadcrumbs} />
 
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground capitalize">
-          {selectedFilter && (!query || query === new URL(selectedFilter.href, "https://local.invalid").searchParams.get("q")) ? selectedFilter.label : query ? `Search results for “${query}”` : targetStream ? `Top ${targetStream} Colleges` : "Discover Top Colleges in India"}{" "}
-          {targetDistrict && targetState ? `in ${targetDistrict}, ${targetState}` : targetDistrict ? `in ${targetDistrict}` : targetState ? `in ${targetState}` : ""}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground capitalize">
+            {selectedCollection ? selectedCollection.title : selectedFilter && (!query || query === new URL(selectedFilter.href, "https://local.invalid").searchParams.get("q")) ? selectedFilter.label : query ? `Search results for “${query}”` : targetStream ? `Top ${targetStream} Colleges` : "Discover Top Colleges in India"}{" "}
+            {targetDistrict && targetState ? `in ${targetDistrict}, ${targetState}` : targetDistrict ? `in ${targetDistrict}` : targetState ? `in ${targetState}` : ""}
+          </h1>
+          {selectedCollection && (
+            <Link
+              href="/colleges"
+              className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5"
+            >
+              View All Colleges
+            </Link>
+          )}
+        </div>
+        {selectedCollection && (
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            {selectedCollection.description}
+          </p>
+        )}
         <p className="text-xs sm:text-sm text-muted-foreground mt-1">
           Showing {colleges.length} published {colleges.length === 1 ? "college" : "colleges"}.
         </p>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8 items-start">
-        {/* Faceted Sidebar */}
-        <Suspense fallback={<div className="w-full lg:w-64 h-96 bg-muted/20 animate-pulse rounded-xl" />}>
-          <FacetedFilterSidebar
-            availableStreams={availableStreams}
-            availableStates={availableStates}
-            locations={locations}
-            initialState={targetState}
-          />
-        </Suspense>
+      <div className={selectedCollection ? "space-y-6" : "flex flex-col lg:flex-row gap-8 items-start"}>
+        {/* Faceted Sidebar (hidden for curated Most Searched collection pages) */}
+        {!selectedCollection && (
+          <Suspense fallback={<div className="w-full lg:w-64 h-96 bg-muted/20 animate-pulse rounded-xl" />}>
+            <FacetedFilterSidebar
+              availableStreams={availableStreams}
+              availableStates={availableStates}
+              locations={locations}
+              initialState={targetState}
+            />
+          </Suspense>
+        )}
 
         {/* Results Grid */}
-        <div className="flex-1 min-w-0">
+        <div className={selectedCollection ? "w-full min-w-0" : "flex-1 min-w-0"}>
           <Suspense fallback={null}>
             <PublicCollegesSearchBar
               locations={locations}
@@ -320,7 +364,7 @@ export default async function CollegesDirectoryPage({
             />
           </Suspense>
           {colleges.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className={selectedCollection ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "grid grid-cols-1 md:grid-cols-2 gap-5"}>
               {colleges.map((c) => (
                 <CollegeCard
                   key={c.id}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
+  Building2,
   Clock,
   Eye,
   EyeOff,
@@ -28,21 +29,46 @@ export interface AdminHeroSlideItem {
   updatedAt: string;
 }
 
+export interface HeroPopularCollegeOption {
+  slug: string;
+  name: string;
+  shortName: string | null;
+  city: string;
+  state: string;
+}
+
+export interface HeroPopularCollegeEntry {
+  slug: string;
+  label: string;
+}
+
 interface AdminHeroSliderManagerProps {
   initialSlides: AdminHeroSlideItem[];
   initialIntervalSeconds: number;
   maxActiveSlides: number;
+  initialPopularColleges?: HeroPopularCollegeEntry[];
+  publishedColleges?: HeroPopularCollegeOption[];
 }
 
 export function AdminHeroSliderManager({
   initialSlides,
   initialIntervalSeconds,
   maxActiveSlides,
+  initialPopularColleges = [],
+  publishedColleges = [],
 }: AdminHeroSliderManagerProps) {
   const router = useRouter();
   const [slides, setSlides] = useState<AdminHeroSlideItem[]>(initialSlides);
   const [intervalSeconds, setIntervalSeconds] = useState<number>(initialIntervalSeconds);
   const [savingInterval, setSavingInterval] = useState(false);
+
+  // Hero Popular Colleges state
+  const [popularColleges, setPopularColleges] = useState<HeroPopularCollegeEntry[]>(
+    initialPopularColleges,
+  );
+  const [selectedCollegeSlug, setSelectedCollegeSlug] = useState("");
+  const [collegeSearch, setCollegeSearch] = useState("");
+  const [savingPopular, setSavingPopular] = useState(false);
 
   // Upload form
   const [file, setFile] = useState<File | null>(null);
@@ -86,8 +112,74 @@ export function AdminHeroSliderManager({
       if (typeof data.intervalSeconds === "number") {
         setIntervalSeconds(data.intervalSeconds);
       }
+      if (Array.isArray(data.popularColleges)) {
+        setPopularColleges(data.popularColleges);
+      }
     }
     router.refresh();
+  };
+
+  const filteredCollegeOptions = useMemo(() => {
+    const q = collegeSearch.trim().toLowerCase();
+    const added = new Set(popularColleges.map((c) => c.slug));
+    return publishedColleges.filter((c) => {
+      if (added.has(c.slug)) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        (c.shortName || "").toLowerCase().includes(q) ||
+        c.city.toLowerCase().includes(q)
+      );
+    });
+  }, [publishedColleges, popularColleges, collegeSearch]);
+
+  const handleAddPopularCollege = () => {
+    if (!selectedCollegeSlug || popularColleges.length >= 10) return;
+    const found = publishedColleges.find((c) => c.slug === selectedCollegeSlug);
+    if (!found) return;
+    setPopularColleges((prev) => [
+      ...prev,
+      { slug: found.slug, label: found.shortName || found.name },
+    ]);
+    setSelectedCollegeSlug("");
+  };
+
+  const handleMovePopular = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= popularColleges.length) return;
+    const copy = [...popularColleges];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(target, 0, moved);
+    setPopularColleges(copy);
+  };
+
+  const handleSavePopularColleges = async () => {
+    setSavingPopular(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const cleaned = popularColleges
+        .map((c) => ({ slug: c.slug.trim(), label: c.label.trim() }))
+        .filter((c) => c.slug && c.label);
+      const res = await fetch("/api/v1/cms/hero-slides", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ popularColleges: cleaned }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to save popular colleges.");
+      setPopularColleges(cleaned);
+      setNotice(
+        cleaned.length > 0
+          ? `Saved ${cleaned.length} popular college link(s) for the homepage hero.`
+          : "Cleared custom popular colleges; homepage will display default top colleges from DB.",
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save popular colleges.");
+    } finally {
+      setSavingPopular(false);
+    }
   };
 
   const handleSaveInterval = async (e: React.FormEvent) => {
@@ -456,6 +548,131 @@ export function AdminHeroSliderManager({
                 onUpdate={handleUpdateSlide}
                 onDelete={handleDelete}
               />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Hero Popular Colleges Manager */}
+      <div className="bg-card border rounded-2xl p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#1a3068]" />
+            <div>
+              <h2 className="font-bold text-sm text-foreground">
+                Homepage Hero &ldquo;Popular Colleges&rdquo; Pills
+              </h2>
+              <p className="text-[11px] text-muted-foreground">
+                Choose up to 10 colleges to display in the transparent Popular bar on the hero page. Leave empty to fall back to top ranked colleges.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={savingPopular}
+            onClick={() => void handleSavePopularColleges()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1a3068] hover:bg-[#152754] text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {savingPopular ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            <span>Save Popular Colleges</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
+          <input
+            type="text"
+            value={collegeSearch}
+            onChange={(e) => setCollegeSearch(e.target.value)}
+            placeholder="Filter published colleges by name or city..."
+            className="md:col-span-4 rounded-xl border bg-background px-3 py-2"
+          />
+          <select
+            aria-label="Choose published college to feature"
+            value={selectedCollegeSlug}
+            onChange={(e) => setSelectedCollegeSlug(e.target.value)}
+            className="md:col-span-6 rounded-xl border bg-background px-3 py-2"
+          >
+            <option value="">
+              {filteredCollegeOptions.length > 0
+                ? "Select a college from database..."
+                : "No additional published colleges available"}
+            </option>
+            {filteredCollegeOptions.slice(0, 80).map((col) => (
+              <option key={col.slug} value={col.slug}>
+                {col.name} ({col.city}, {col.state})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!selectedCollegeSlug || popularColleges.length >= 10}
+            onClick={handleAddPopularCollege}
+            className="md:col-span-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#1a3068] bg-[#1a3068]/5 hover:bg-[#1a3068]/10 text-[#1a3068] font-bold px-3 py-2 cursor-pointer disabled:opacity-40"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add</span>
+          </button>
+        </div>
+
+        {popularColleges.length === 0 ? (
+          <p className="text-xs text-muted-foreground py-2">
+            No custom popular colleges selected. The hero section currently displays the top published colleges from the directory.
+          </p>
+        ) : (
+          <div className="divide-y rounded-xl border bg-background">
+            {popularColleges.map((item, idx) => (
+              <div key={item.slug} className="p-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="w-6 h-6 rounded-md bg-muted font-bold text-[11px] flex items-center justify-center">
+                  {idx + 1}
+                </span>
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={item.label}
+                  onChange={(e) =>
+                    setPopularColleges((prev) =>
+                      prev.map((row, i) =>
+                        i === idx ? { ...row, label: e.target.value } : row,
+                      ),
+                    )
+                  }
+                  placeholder="Chip display label"
+                  className="flex-1 min-w-[160px] rounded-lg border px-2.5 py-1.5 font-semibold"
+                />
+                <span className="text-[11px] text-muted-foreground font-mono truncate max-w-[200px]">
+                  /college/{item.slug}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => handleMovePopular(idx, -1)}
+                    aria-label="Move up"
+                    className="p-1.5 rounded border hover:bg-muted disabled:opacity-40 cursor-pointer"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === popularColleges.length - 1}
+                    onClick={() => handleMovePopular(idx, 1)}
+                    aria-label="Move down"
+                    className="p-1.5 rounded border hover:bg-muted disabled:opacity-40 cursor-pointer"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPopularColleges((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    aria-label="Remove college"
+                    className="p-1.5 rounded border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
         )}

@@ -1,6 +1,9 @@
 import { getBlogStats } from "@/lib/blog-analytics";
 import { publishDueScheduledBlogs } from "@/lib/blog-schedule";
 import { getPublicHeroSliderData } from "@/lib/hero-slider";
+import { getPublicMostSearchedCards } from "@/lib/most-searched";
+import { getMostSearchedIconMeta } from "@/lib/most-searched-icons";
+import { getOrderedDisciplinesForHome, RANK_PREDICTOR_KEY } from "@/lib/academic-disciplines";
 import Link from "next/link";
 import Image from "next/image";
 import { db } from "@/lib/db";
@@ -31,7 +34,8 @@ import {
   FileText,
   BadgeCheck,
   Star,
-  MapPin
+  MapPin,
+  Flame
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -45,32 +49,11 @@ export const metadata = constructSeoMetadata({
 
 export default async function HomePage() {
   await publishDueScheduledBlogs();
-  const [streamRows, locationRows, heroSlider] = await Promise.all([
-    db.course.findMany({
-      where: { offerings: { some: { college: { isPublished: true } } } },
-      select: { stream: true },
-      distinct: ["stream"],
-      orderBy: { stream: "asc" },
-    }),
-    db.college.findMany({
-      where: { isPublished: true },
-      select: { state: true, district: true, city: true },
-      orderBy: { state: "asc" },
-    }),
+  const [orderedDisciplines, heroSlider, mostSearchedCards] = await Promise.all([
+    getOrderedDisciplinesForHome(),
     getPublicHeroSliderData(),
+    getPublicMostSearchedCards(),
   ]);
-
-  const availableLocations = locationRows
-    .map((r) => ({ state: r.state.trim(), district: (r.district?.trim() || r.city?.trim() || "") }))
-    .filter((l) => l.state && l.district);
-
-  const availableStreams = streamRows.map((r) => r.stream).filter(Boolean);
-  const streamCounts = await Promise.all(
-    availableStreams.map(async (stream) => ({
-      stream,
-      count: await db.college.count({ where: { isPublished: true, courses: { some: { course: { stream } } } } }),
-    })),
-  );
 
   // Fetch Top Odisha Spotlight Institutions
   const odishaColleges = await db.college.findMany({
@@ -141,158 +124,24 @@ export default async function HomePage() {
     <>
       <JsonLdScript data={websiteSchema} />
 
-      {/* Hero Section with Admin-Controlled Sliding Background */}
+      {/* Hero Section with Admin-Controlled Sliding Background & Popular Colleges */}
       <HeroSection
         slides={heroSlider.slides}
         intervalSeconds={heroSlider.intervalSeconds}
-        popularItems={colleges.slice(0, 5).map((c) => ({
-          label: c.shortName || c.name,
-          href: `/college/${c.slug}`,
-        }))}
-        streams={availableStreams}
-        locations={availableLocations}
-        firstExamSlug={entranceExams[0]?.slug || null}
+        popularItems={
+          heroSlider.popularColleges.length > 0
+            ? heroSlider.popularColleges.map((c) => ({
+                label: c.label,
+                href: `/college/${c.slug}`,
+              }))
+            : colleges.slice(0, 5).map((c) => ({
+                label: c.shortName || c.name,
+                href: `/college/${c.slug}`,
+              }))
+        }
       />
 
-      {/* Academic Discipline Cards */}
-      <section className="py-14 sm:py-20 border-b bg-slate-50 dark:bg-slate-900/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
-                <BookOpen className="w-4 h-4" />
-                <span>Programmatic Directories</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-                Explore by Academic Discipline
-              </h2>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                Curated catalogs of verified institutions, entrance exams, and fee structures
-              </p>
-            </div>
-            <Link
-              href="/colleges"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-primary font-bold hover:underline"
-            >
-              <span>View All Streams</span>
-              <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          {(() => {
-            const streamMeta: Record<string, { code: string; desc: string; href: string; icon: typeof Cog; iconTone: string; badge: string }> = {
-              Engineering: {
-                code: "B.Tech / B.E / M.Tech",
-                desc: "Published Engineering institutions, branches & tuition structures",
-                href: "/colleges/b-tech",
-                icon: Cog,
-                iconTone: "border-blue-100 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300",
-                badge: "Engineering",
-              },
-              Management: {
-                code: "MBA / PGDM / BBA",
-                desc: "Published Management institutes & business programs",
-                href: "/colleges/mba",
-                icon: BriefcaseBusiness,
-                iconTone: "border-violet-100 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300",
-                badge: "Management",
-              },
-              Medical: {
-                code: "MBBS / BDS / MD",
-                desc: "Published Medical & Dental colleges",
-                href: "/colleges/mbbs",
-                icon: Stethoscope,
-                iconTone: "border-emerald-100 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300",
-                badge: "Medical",
-              },
-            };
-
-            const cards = [
-              ...streamCounts.map(({ stream, count }) => {
-                const meta = streamMeta[stream] || {
-                  code: stream,
-                  desc: `Published ${stream} colleges and programs`,
-                  href: `/colleges?stream=${encodeURIComponent(stream)}`,
-                  icon: BookOpen,
-                  iconTone: "border-slate-200 bg-slate-100 text-slate-700",
-                  badge: stream,
-                };
-                return {
-                  title: stream,
-                  code: meta.code,
-                  desc: meta.desc,
-                  count: `${count} ${count === 1 ? "College" : "Colleges"}`,
-                  href: meta.href,
-                  icon: meta.icon,
-                  iconTone: meta.iconTone,
-                  badge: meta.badge,
-                };
-              }),
-              ...(entranceExams.length > 0
-                ? [{
-                    title: "Rank Predictor",
-                    code: "Score-to-College Engine",
-                    desc: "Calculate cutoff probabilities based on category, state quota & rank",
-                    count: entranceExams.slice(0, 3).map((e) => e.name).join(", "),
-                    href: `/college-predictor/${entranceExams[0].slug}`,
-                    icon: Calculator,
-                    iconTone: "border-amber-100 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300",
-                    badge: "Predictor",
-                  }]
-                : []),
-            ];
-
-            if (cards.length === 0) {
-              return <p className="text-sm text-muted-foreground">No academic disciplines or exams have been added yet.</p>;
-            }
-
-            return (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {cards.map((card) => (
-                  <Link
-                    key={card.title}
-                    href={card.href}
-                    className="group relative bg-card hover:bg-card/90 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden hover:-translate-y-1"
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${card.iconTone}`}>
-                          <card.icon className="h-6 w-6" strokeWidth={1.75} />
-                        </div>
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-primary/10 text-primary uppercase">
-                          {card.badge}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="font-black text-lg text-foreground group-hover:text-primary transition-colors">
-                          {card.title}
-                        </h3>
-                        <p className="text-[11px] font-semibold text-slate-500 mb-2">
-                          {card.code}
-                        </p>
-                        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
-                          {card.desc}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-5 flex items-center justify-between text-xs">
-                      <span className="font-bold text-foreground line-clamp-1">{card.count}</span>
-                      <div className="flex items-center gap-1 font-bold text-primary group-hover:translate-x-1 transition-transform shrink-0">
-                        <span>Explore</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            );
-          })()}
-        </div>
-      </section>
-
-      {/* Odisha Spotlight: Top Colleges & Universities */}
+      {/* Odisha Spotlight: Top Colleges & Universities (directly after HeroSection) */}
       {odishaColleges.length > 0 && (
       <section className="py-14 sm:py-20 bg-gradient-to-b from-blue-50/60 via-white to-slate-50/50 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -354,64 +203,217 @@ export default async function HomePage() {
       </section>
       )}
 
-      {/* Top Ranked Verified Colleges */}
-      <section className="py-14 sm:py-20">
+      {/* Most Searched Colleges (Admin-controlled curated cards) */}
+      {mostSearchedCards.length > 0 && (
+      <section className="py-14 sm:py-20 border-b bg-white dark:bg-slate-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50 mb-2">
-                <Award className="w-4 h-4 text-amber-500" />
-                <span>Rankings &amp; Accreditations</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 mb-2">
+                <Flame className="w-3.5 h-3.5 text-orange-600" />
+                <span>Trending Student Categories</span>
               </div>
               <h2 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight">
-                Top Ranked Universities in India
+                Most Searched Colleges
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
-                Verified institutions with authentic tuition costs, placement records, and accreditation badges.
+                Explore curated institutions by budget, scholarship programs, lateral entry, and flexible study tracks.
               </p>
             </div>
             <Link
               href="/colleges"
-              className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-background hover:bg-accent text-xs font-bold text-foreground transition-all shadow-xs flex items-center gap-2 self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-primary font-bold hover:underline"
             >
-              <span>Explore All Colleges</span>
+              <span>View All Colleges</span>
               <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {colleges.length === 0 && <p className="text-sm text-muted-foreground">No colleges have been published yet.</p>}
-            {colleges.map((c) => (
-              <CollegeCard
-                key={c.id}
-                college={{
-                  id: c.id,
-                  slug: c.slug,
-                  name: c.name,
-                  shortName: c.shortName,
-                  logoUrl: c.logoUrl,
-                  coverImageUrl: c.coverImageUrl,
-                  brochurePdfUrl: c.brochurePdfUrl,
-                  city: c.city,
-                  state: c.state,
-                  estYear: c.estYear,
-                  ownershipType: c.ownershipType,
-                  naacGrade: c.naacGrade,
-                  nirfRank: c.nirfRank,
-                  ratingOverall: c.ratingOverall,
-                  reviewCount: c.reviewCount,
-                  featuredCourse: c.courses[0]
-                    ? {
-                        degree: c.courses[0].course.degree,
-                        specialization: c.courses[0].specialization,
-                        totalFeesInr: c.courses[0].totalFeesInr,
-                      }
-                    : null,
-                  latestPlacement: c.placements[0] || null,
-                }}
-              />
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {mostSearchedCards.map((card) => {
+              const iconMeta = getMostSearchedIconMeta(card.icon);
+              const Icon = iconMeta.icon;
+              return (
+                <Link
+                  key={card.id}
+                  href={`/colleges?collection=${encodeURIComponent(card.slug)}`}
+                  className="group relative bg-card hover:bg-card/90 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden hover:-translate-y-1"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        aria-hidden="true"
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${iconMeta.tone}`}
+                      >
+                        <Icon className="h-6 w-6" strokeWidth={1.75} />
+                      </div>
+                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-primary/10 text-primary uppercase">
+                        {card.collegeSlugs.length > 0
+                          ? `${card.collegeSlugs.length} ${card.collegeSlugs.length === 1 ? "College" : "Colleges"}`
+                          : "Curated"}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="font-black text-lg text-foreground group-hover:text-primary transition-colors leading-snug">
+                        {card.title}
+                      </h3>
+                      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-1.5">
+                        {card.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-5 flex items-center justify-between text-xs font-bold text-primary">
+                    <span>Explore Colleges</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
+        </div>
+      </section>
+      )}
+
+      {/* Academic Discipline Cards */}
+      <section className="py-14 sm:py-20 border-b bg-slate-50 dark:bg-slate-900/50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
+                <BookOpen className="w-4 h-4" />
+                <span>Programmatic Directories</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+                Explore by Academic Discipline
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                Curated catalogs of verified institutions, entrance exams, and fee structures
+              </p>
+            </div>
+            <Link
+              href="/colleges"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-primary font-bold hover:underline"
+            >
+              <span>View All Streams</span>
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          {(() => {
+            const streamMeta: Record<string, { code: string; desc: string; href: string; icon: typeof Cog; iconTone: string; badge: string }> = {
+              Engineering: {
+                code: "B.Tech / B.E / M.Tech",
+                desc: "Published Engineering institutions, branches & tuition structures",
+                href: "/colleges/b-tech",
+                icon: Cog,
+                iconTone: "border-blue-100 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300",
+                badge: "Engineering",
+              },
+              Management: {
+                code: "MBA / PGDM / BBA",
+                desc: "Published Management institutes & business programs",
+                href: "/colleges/mba",
+                icon: BriefcaseBusiness,
+                iconTone: "border-violet-100 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300",
+                badge: "Management",
+              },
+              Medical: {
+                code: "MBBS / BDS / MD",
+                desc: "Published Medical & Dental colleges",
+                href: "/colleges/mbbs",
+                icon: Stethoscope,
+                iconTone: "border-emerald-100 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300",
+                badge: "Medical",
+              },
+            };
+
+            const cards = orderedDisciplines
+              .flatMap((item) => {
+                if (item.key === RANK_PREDICTOR_KEY) {
+                  if (entranceExams.length === 0) return [];
+                  return [{
+                    title: "Rank Predictor",
+                    code: "Score-to-College Engine",
+                    desc: "Calculate cutoff probabilities based on category, state quota & rank",
+                    count: entranceExams.slice(0, 3).map((e) => e.name).join(", "),
+                    href: `/college-predictor/${entranceExams[0].slug}`,
+                    icon: Calculator,
+                    iconTone: "border-amber-100 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300",
+                    badge: "Predictor",
+                  }];
+                }
+
+                const stream = item.key;
+                const count = item.collegeCount ?? 0;
+                const meta = streamMeta[stream] || {
+                  code: stream,
+                  desc: `Published ${stream} colleges and programs`,
+                  href: `/colleges?stream=${encodeURIComponent(stream)}`,
+                  icon: BookOpen,
+                  iconTone: "border-slate-200 bg-slate-100 text-slate-700",
+                  badge: stream,
+                };
+                return [{
+                  title: stream,
+                  code: meta.code,
+                  desc: meta.desc,
+                  count: `${count} ${count === 1 ? "College" : "Colleges"}`,
+                  href: meta.href,
+                  icon: meta.icon,
+                  iconTone: meta.iconTone,
+                  badge: meta.badge,
+                }];
+              });
+
+            if (cards.length === 0) {
+              return <p className="text-sm text-muted-foreground">No academic disciplines or exams have been added yet.</p>;
+            }
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {cards.map((card) => (
+                  <Link
+                    key={card.title}
+                    href={card.href}
+                    className="group relative bg-card hover:bg-card/90 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden hover:-translate-y-1"
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${card.iconTone}`}>
+                          <card.icon className="h-6 w-6" strokeWidth={1.75} />
+                        </div>
+                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-primary/10 text-primary uppercase">
+                          {card.badge}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="font-black text-lg text-foreground group-hover:text-primary transition-colors">
+                          {card.title}
+                        </h3>
+                        <p className="text-[11px] font-semibold text-slate-500 mb-2">
+                          {card.code}
+                        </p>
+                        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                          {card.desc}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-5 flex items-center justify-between text-xs">
+                      <span className="font-bold text-foreground line-clamp-1">{card.count}</span>
+                      <div className="flex items-center gap-1 font-bold text-primary group-hover:translate-x-1 transition-transform shrink-0">
+                        <span>Explore</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -539,6 +541,67 @@ export default async function HomePage() {
 
       {/* Editorial Blog & Live Exam Updates */}
       <LatestArticlesSection articles={blogs.map(post => ({ ...post, viewCount: blogStats.perPost[post.id]?.views || 0 }))} />
+
+      {/* Top Ranked Verified Colleges (after Blog Section) */}
+      <section className="py-14 sm:py-20 border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50 mb-2">
+                <Award className="w-4 h-4 text-amber-500" />
+                <span>Rankings &amp; Accreditations</span>
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight">
+                Top Ranked Universities in India
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
+                Verified institutions with authentic tuition costs, placement records, and accreditation badges.
+              </p>
+            </div>
+            <Link
+              href="/colleges"
+              className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-background hover:bg-accent text-xs font-bold text-foreground transition-all shadow-xs flex items-center gap-2 self-start sm:self-auto"
+            >
+              <span>Explore All Colleges</span>
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {colleges.length === 0 && <p className="text-sm text-muted-foreground">No colleges have been published yet.</p>}
+            {colleges.map((c) => (
+              <CollegeCard
+                key={c.id}
+                college={{
+                  id: c.id,
+                  slug: c.slug,
+                  name: c.name,
+                  shortName: c.shortName,
+                  logoUrl: c.logoUrl,
+                  coverImageUrl: c.coverImageUrl,
+                  brochurePdfUrl: c.brochurePdfUrl,
+                  city: c.city,
+                  state: c.state,
+                  estYear: c.estYear,
+                  ownershipType: c.ownershipType,
+                  naacGrade: c.naacGrade,
+                  nirfRank: c.nirfRank,
+                  ratingOverall: c.ratingOverall,
+                  reviewCount: c.reviewCount,
+                  featuredCourse: c.courses[0]
+                    ? {
+                        degree: c.courses[0].course.degree,
+                        specialization: c.courses[0].specialization,
+                        totalFeesInr: c.courses[0].totalFeesInr,
+                      }
+                    : null,
+                  latestPlacement: c.placements[0] || null,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
     </>
   );
 }

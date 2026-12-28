@@ -13,6 +13,39 @@ export interface PublicHeroSlide {
   imageUrl: string;
 }
 
+export interface HeroPopularCollegeItem {
+  slug: string;
+  label: string;
+}
+
+export function normalizePopularColleges(raw: unknown): HeroPopularCollegeItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: HeroPopularCollegeItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as { slug?: unknown; label?: unknown };
+    const slug = typeof rec.slug === "string" ? rec.slug.trim() : "";
+    const label = typeof rec.label === "string" ? rec.label.trim() : "";
+    if (!slug || !label || seen.has(slug)) continue;
+    seen.add(slug);
+    out.push({ slug, label: label.slice(0, 100) });
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+
+async function readPopularCollegesFromConfig(): Promise<HeroPopularCollegeItem[]> {
+  try {
+    const rows = await db.$queryRaw<Array<{ popularCollegesJson: unknown }>>`
+      SELECT "popularCollegesJson" FROM "HeroSliderConfig" WHERE "id" = 'default' LIMIT 1
+    `;
+    return normalizePopularColleges(rows[0]?.popularCollegesJson);
+  } catch {
+    return [];
+  }
+}
+
 export interface HeroSlideSummary {
   id: string;
   sortOrder: number;
@@ -61,9 +94,10 @@ export function serializeHeroSlide(s: RawHeroSlideMeta): HeroSlideSummary {
 export async function getPublicHeroSliderData(): Promise<{
   slides: PublicHeroSlide[];
   intervalSeconds: number;
+  popularColleges: HeroPopularCollegeItem[];
 }> {
   if (hasHeroDelegates()) {
-    const [slides, config] = await Promise.all([
+    const [slides, config, popularColleges] = await Promise.all([
       db.heroSlide.findMany({
         where: { isActive: true },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -79,6 +113,7 @@ export async function getPublicHeroSliderData(): Promise<{
         where: { id: "default" },
         select: { intervalSeconds: true },
       }),
+      readPopularCollegesFromConfig(),
     ]);
 
     return {
@@ -89,11 +124,12 @@ export async function getPublicHeroSliderData(): Promise<{
         imageUrl: `/api/v1/hero-slides/${s.id}/image?v=${s.updatedAt.getTime()}`,
       })),
       intervalSeconds: config?.intervalSeconds ?? DEFAULT_SLIDE_INTERVAL_SECONDS,
+      popularColleges,
     };
   }
 
   // Fallback for a running dev server whose global PrismaClient was cached before migration 024
-  const [slides, configs] = await Promise.all([
+  const [slides, configs, popularColleges] = await Promise.all([
     db.$queryRaw<Array<{ id: string; sortOrder: number; title: string | null; updatedAt: Date }>>`
       SELECT "id"::text AS "id", "sortOrder", "title", "updatedAt"
       FROM "HeroSlide"
@@ -104,6 +140,7 @@ export async function getPublicHeroSliderData(): Promise<{
     db.$queryRaw<Array<{ intervalSeconds: number }>>`
       SELECT "intervalSeconds" FROM "HeroSliderConfig" WHERE "id" = 'default' LIMIT 1
     `,
+    readPopularCollegesFromConfig(),
   ]);
 
   return {
@@ -114,15 +151,17 @@ export async function getPublicHeroSliderData(): Promise<{
       imageUrl: `/api/v1/hero-slides/${s.id}/image?v=${new Date(s.updatedAt).getTime()}`,
     })),
     intervalSeconds: configs[0]?.intervalSeconds ?? DEFAULT_SLIDE_INTERVAL_SECONDS,
+    popularColleges,
   };
 }
 
 export async function getAdminHeroSliderData(): Promise<{
   slides: HeroSlideSummary[];
   intervalSeconds: number;
+  popularColleges: HeroPopularCollegeItem[];
 }> {
   if (hasHeroDelegates()) {
-    const [slides, config] = await Promise.all([
+    const [slides, config, popularColleges] = await Promise.all([
       db.heroSlide.findMany({
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
         select: {
@@ -140,15 +179,17 @@ export async function getAdminHeroSliderData(): Promise<{
         where: { id: "default" },
         select: { intervalSeconds: true },
       }),
+      readPopularCollegesFromConfig(),
     ]);
 
     return {
       slides: slides.map(serializeHeroSlide),
       intervalSeconds: config?.intervalSeconds ?? DEFAULT_SLIDE_INTERVAL_SECONDS,
+      popularColleges,
     };
   }
 
-  const [slides, configs] = await Promise.all([
+  const [slides, configs, popularColleges] = await Promise.all([
     db.$queryRaw<RawHeroSlideMeta[]>`
       SELECT "id"::text AS "id", "sortOrder", "title", "mimeType", "size", "isActive", "createdAt", "updatedAt"
       FROM "HeroSlide"
@@ -157,11 +198,13 @@ export async function getAdminHeroSliderData(): Promise<{
     db.$queryRaw<Array<{ intervalSeconds: number }>>`
       SELECT "intervalSeconds" FROM "HeroSliderConfig" WHERE "id" = 'default' LIMIT 1
     `,
+    readPopularCollegesFromConfig(),
   ]);
 
   return {
     slides: slides.map(serializeHeroSlide),
     intervalSeconds: configs[0]?.intervalSeconds ?? DEFAULT_SLIDE_INTERVAL_SECONDS,
+    popularColleges,
   };
 }
 
@@ -235,7 +278,13 @@ export async function createHeroSlideRecord(input: {
 export async function batchUpdateHeroSlider(input: {
   intervalSeconds?: number;
   orders?: Array<{ id: string; sortOrder: number }>;
+  popularColleges?: HeroPopularCollegeItem[];
 }) {
+  const sanitizedPopular =
+    input.popularColleges !== undefined
+      ? normalizePopularColleges(input.popularColleges)
+      : undefined;
+
   if (hasHeroDelegates()) {
     await db.$transaction(async (tx) => {
       if (input.intervalSeconds !== undefined) {
@@ -244,6 +293,13 @@ export async function batchUpdateHeroSlider(input: {
           create: { id: "default", intervalSeconds: input.intervalSeconds },
           update: { intervalSeconds: input.intervalSeconds },
         });
+      }
+      if (sanitizedPopular !== undefined) {
+        await tx.$executeRaw`
+          INSERT INTO "HeroSliderConfig" ("id", "intervalSeconds", "popularCollegesJson", "updatedAt")
+          VALUES ('default', ${DEFAULT_SLIDE_INTERVAL_SECONDS}, ${JSON.stringify(sanitizedPopular)}::jsonb, NOW())
+          ON CONFLICT ("id") DO UPDATE SET "popularCollegesJson" = ${JSON.stringify(sanitizedPopular)}::jsonb, "updatedAt" = NOW()
+        `;
       }
       if (input.orders && input.orders.length > 0) {
         for (const item of input.orders) {
@@ -263,6 +319,13 @@ export async function batchUpdateHeroSlider(input: {
         INSERT INTO "HeroSliderConfig" ("id", "intervalSeconds", "updatedAt")
         VALUES ('default', ${input.intervalSeconds}, NOW())
         ON CONFLICT ("id") DO UPDATE SET "intervalSeconds" = ${input.intervalSeconds}, "updatedAt" = NOW()
+      `;
+    }
+    if (sanitizedPopular !== undefined) {
+      await tx.$executeRaw`
+        INSERT INTO "HeroSliderConfig" ("id", "intervalSeconds", "popularCollegesJson", "updatedAt")
+        VALUES ('default', ${DEFAULT_SLIDE_INTERVAL_SECONDS}, ${JSON.stringify(sanitizedPopular)}::jsonb, NOW())
+        ON CONFLICT ("id") DO UPDATE SET "popularCollegesJson" = ${JSON.stringify(sanitizedPopular)}::jsonb, "updatedAt" = NOW()
       `;
     }
     if (input.orders && input.orders.length > 0) {
