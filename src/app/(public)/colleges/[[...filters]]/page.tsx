@@ -329,14 +329,15 @@ export default async function CollegesDirectoryPage({
             </Link>
           )}
         </div>
-        {selectedCollection && (
+        {selectedCollection ? (
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             {selectedCollection.description}
           </p>
+        ) : (
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Showing {colleges.length} published {colleges.length === 1 ? "college" : "colleges"}.
+          </p>
         )}
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-          Showing {colleges.length} published {colleges.length === 1 ? "college" : "colleges"}.
-        </p>
       </div>
 
       <div className={selectedCollection ? "space-y-6" : "flex flex-col lg:flex-row gap-8 items-start"}>
@@ -361,13 +362,16 @@ export default async function CollegesDirectoryPage({
               initialState={targetState}
               initialDistrict={targetDistrict}
               pathStream={filters.length > 0 ? targetStream : ""}
+              hideLocationFilters={Boolean(selectedCollection)}
             />
           </Suspense>
           {colleges.length > 0 ? (
-            <div className={selectedCollection ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "grid grid-cols-1 md:grid-cols-2 gap-5"}>
+            <div className={selectedCollection ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6" : "grid grid-cols-1 md:grid-cols-2 gap-5"}>
               {colleges.map((c) => (
                 <CollegeCard
                   key={c.id}
+                  compactMobile={Boolean(selectedCollection)}
+                  hideCompareShowRating={Boolean(selectedCollection)}
                   college={{
                     id: c.id,
                     slug: c.slug,

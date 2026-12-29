@@ -19,6 +19,11 @@ import {
   Stethoscope,
   Award,
   RotateCcw,
+  Cog,
+  HeartPulse,
+  Pill,
+  Wrench,
+  Compass,
 } from "lucide-react";
 
 import type { PublicExamSummary } from "@/lib/public-site-data";
@@ -45,6 +50,54 @@ const INITIAL_MESSAGE: Message = {
 
 const QUICK_SUGGESTIONS = [
   {
+    id: "engg-bbsr",
+    title: "Best Engineering in BBSR",
+    subtitle: "Top B.Tech colleges & fees",
+    prompt: "Best engineering colleges in Bhubaneswar with fees and placements",
+    icon: Cog,
+    tone: "text-blue-700 bg-blue-50 border-blue-200/80",
+  },
+  {
+    id: "diploma-bbsr",
+    title: "Best Diploma in BBSR",
+    subtitle: "Polytechnic & diploma colleges",
+    prompt: "Best diploma and polytechnic colleges in Bhubaneswar with fees",
+    icon: Wrench,
+    tone: "text-sky-700 bg-sky-50 border-sky-200/80",
+  },
+  {
+    id: "bsc-nursing",
+    title: "B.Sc Nursing Guideline",
+    subtitle: "Eligibility, fees & top colleges",
+    prompt: "B.Sc Nursing admission guideline, eligibility, fees, and top nursing colleges in Odisha",
+    icon: HeartPulse,
+    tone: "text-rose-700 bg-rose-50 border-rose-200/80",
+  },
+  {
+    id: "pharmacy-odisha",
+    title: "Pharmacy Colleges in Odisha",
+    subtitle: "B.Pharm & D.Pharm fees",
+    prompt: "Best B.Pharm and D.Pharm pharmacy colleges in Odisha with fees",
+    icon: Pill,
+    tone: "text-teal-700 bg-teal-50 border-teal-200/80",
+  },
+  {
+    id: "ojee-guide",
+    title: "OJEE & Lateral Entry",
+    subtitle: "Counselling & rank cutoffs",
+    prompt: "OJEE counselling guidelines, JEE Main rank rules, and B.Tech lateral entry in Odisha",
+    icon: Compass,
+    tone: "text-amber-700 bg-amber-50 border-amber-200/80",
+  },
+  {
+    id: "bscc-odisha",
+    title: "Bihar Scholarship Colleges",
+    subtitle: "BSCC approved campuses",
+    prompt: "Best colleges in Odisha supporting Bihar Student Credit Card (BSCC) scholarship",
+    icon: Award,
+    tone: "text-orange-700 bg-orange-50 border-orange-200/80",
+  },
+  {
     id: "odisha",
     title: "Top Colleges in Odisha",
     subtitle: "Fees, NIRF rank & cutoffs",
@@ -61,14 +114,6 @@ const QUICK_SUGGESTIONS = [
     tone: "text-indigo-600 bg-indigo-50 border-indigo-200/80",
   },
   {
-    id: "bhubaneswar",
-    title: "Bhubaneswar Campuses",
-    subtitle: "Institutes & hostel details",
-    prompt: "Best colleges in Bhubaneswar with fees and placements",
-    icon: Building2,
-    tone: "text-emerald-700 bg-emerald-50 border-emerald-200/80",
-  },
-  {
     id: "mba",
     title: "MBA & Management",
     subtitle: "Top PGDM / MBA packages",
@@ -82,15 +127,7 @@ const QUICK_SUGGESTIONS = [
     subtitle: "MBBS colleges & fee details",
     prompt: "MBBS and medical colleges with total course fees",
     icon: Stethoscope,
-    tone: "text-rose-700 bg-rose-50 border-rose-200/80",
-  },
-  {
-    id: "nirf",
-    title: "Top NIRF Ranked",
-    subtitle: "Highest rated Indian institutes",
-    prompt: "Compare top NIRF ranked colleges and cutoffs",
-    icon: Award,
-    tone: "text-amber-700 bg-amber-50 border-amber-200/80",
+    tone: "text-emerald-700 bg-emerald-50 border-emerald-200/80",
   },
 ] as const;
 

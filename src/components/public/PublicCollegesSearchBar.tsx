@@ -15,6 +15,7 @@ interface PublicCollegesSearchBarProps {
   initialState?: string;
   initialDistrict?: string;
   pathStream?: string;
+  hideLocationFilters?: boolean;
 }
 
 export function PublicCollegesSearchBar({
@@ -23,6 +24,7 @@ export function PublicCollegesSearchBar({
   initialState = "",
   initialDistrict = "",
   pathStream = "",
+  hideLocationFilters = false,
 }: PublicCollegesSearchBarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -119,18 +121,30 @@ export function PublicCollegesSearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mb-5 rounded-2xl border bg-card p-3 sm:p-3.5 shadow-xs flex flex-col lg:flex-row lg:items-center gap-2.5"
+      className={
+        hideLocationFilters
+          ? "mb-5 rounded-xl border bg-card p-1.5 sm:p-2 shadow-xs flex flex-row items-center gap-1.5 sm:gap-2 max-w-xl"
+          : "mb-5 rounded-2xl border bg-card p-3 sm:p-3.5 shadow-xs flex flex-col lg:flex-row lg:items-center gap-2.5"
+      }
     >
       {/* Left: Search input */}
       <div className="relative flex-1 min-w-0">
-        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search
+          className={`text-muted-foreground absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 pointer-events-none ${
+            hideLocationFilters ? "w-3.5 h-3.5" : "w-4 h-4"
+          }`}
+        />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search colleges by name, city, district, or course..."
+          placeholder="Search colleges by name, city, or course..."
           aria-label="Search colleges"
-          className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          className={
+            hideLocationFilters
+              ? "w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              : "w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          }
         />
         {query && (
           <button
@@ -140,16 +154,16 @@ export function PublicCollegesSearchBar({
               navigateWith("", selectedState, selectedDistrict);
             }}
             aria-label="Clear search query"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+            className="absolute right-2 top-1/2 -translate-y-1/2 !min-h-0 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
 
-      {/* Right side: State & District filters + Search button */}
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
-        {availableStates.length > 0 && (
+      {/* Right side: State & District filters (optional) + Search button */}
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+        {!hideLocationFilters && availableStates.length > 0 && (
           <select
             aria-label="Filter colleges by state"
             value={selectedState}
@@ -165,7 +179,7 @@ export function PublicCollegesSearchBar({
           </select>
         )}
 
-        {availableDistricts.length > 0 && (
+        {!hideLocationFilters && availableDistricts.length > 0 && (
           <select
             aria-label="Filter colleges by district"
             value={selectedDistrict}
@@ -184,7 +198,11 @@ export function PublicCollegesSearchBar({
         <button
           type="submit"
           disabled={pending}
-          className="px-4 py-2 rounded-xl font-bold text-xs text-white bg-[#1a3068] hover:bg-[#152754] transition-colors cursor-pointer disabled:opacity-60"
+          className={
+            hideLocationFilters
+              ? "!min-h-0 px-3.5 py-1.5 rounded-lg font-bold text-xs text-white bg-[#1a3068] hover:bg-[#152754] transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+              : "px-4 py-2 rounded-xl font-bold text-xs text-white bg-[#1a3068] hover:bg-[#152754] transition-colors cursor-pointer disabled:opacity-60"
+          }
         >
           {pending ? "Searching…" : "Search"}
         </button>
@@ -193,7 +211,11 @@ export function PublicCollegesSearchBar({
           <button
             type="button"
             onClick={handleReset}
-            className="px-3 py-2 rounded-xl border bg-background hover:bg-accent text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className={
+              hideLocationFilters
+                ? "!min-h-0 px-2.5 py-1.5 rounded-lg border bg-background hover:bg-accent text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                : "px-3 py-2 rounded-xl border bg-background hover:bg-accent text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            }
           >
             Reset
           </button>

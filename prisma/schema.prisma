@@ -1011,6 +1011,13 @@ model AcademicDisciplineConfig {
   updatedAt DateTime @updatedAt
 }
 
+model HomepageSpotlightConfig {
+  id           String   @id @default("odisha_top")
+  collegeSlugs String[] @default([])
+  ratingsJson  Json?
+  updatedAt    DateTime @updatedAt
+}
+
 model BlogTopicCluster {
   id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name            String     @unique

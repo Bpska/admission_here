@@ -10,7 +10,7 @@ const text = z.string().trim().min(1);
 const optionalText = z.string().trim().nullable().optional();
 const date = z.coerce.date().nullable().optional();
 export const DATA_SCHEMAS = {
-  exams: z.object({ name: text, slug: collegeSlugSchema, conductingBody: text, stream: text, examLevel: z.enum(["National", "State", "University"]), applicationStart: date, applicationEnd: date, examDate: date, resultDate: date, overviewHtml: text, syllabusHtml: optionalText, durationMinutes: int.min(1).nullable().optional(), totalMarks: int.min(1).nullable().optional(), examMode: optionalText, counselingSchedule: optionalText }),
+  exams: z.object({ shortName: optionalText, blogUrl: optionalText, name: text, slug: collegeSlugSchema, conductingBody: text, stream: text, examLevel: z.enum(["National", "State", "University"]), applicationStart: date, applicationEnd: date, examDate: date, resultDate: date, overviewHtml: text, syllabusHtml: optionalText, durationMinutes: int.min(1).nullable().optional(), totalMarks: int.min(1).nullable().optional(), examMode: optionalText, counselingSchedule: optionalText }),
   courses: z.object({ slug: collegeSlugSchema, stream: text, degree: text, fullName: text, durationYrs: z.number().min(0.25).max(15).nullable(), level: z.enum(["UG", "PG", "Diploma", "Doctoral"]) }),
   offerings: z.object({ courseId: z.string().uuid().nullable().optional(), courseName: text.max(200).optional(), degree: text.max(100).optional(), stream: text.max(100).optional(), durationYrs: z.number().min(0.25).max(15).nullable().optional(), level: z.enum(["UG", "PG", "Diploma", "Doctoral"]).optional(), programOverviewHtml: optionalText, programAdmissionHtml: optionalText, programPlacementHtml: optionalText, specialization: text, totalFeesInr: int.nullable().optional(), publishedFeeInr: int.nullable().optional(), publishedCreditFeeInr: int.nullable().optional(), feeBasis: optionalText, feeAcademicYear: optionalText, feeSourceUrl: optionalText, firstYearFeesInr: int.nullable().optional(), hostelFeesYearlyInr: int.nullable().optional(), intakeSeats: int.nullable().optional(), acceptedExamSlugs: z.array(text).default([]), minimumClass12Percent: z.number().min(0).max(100).nullable().optional(), eligibilityDescription: optionalText, syllabusPdfUrl: optionalText }),
   cutoffs: z.object({ examId: z.string().uuid(), collegeCourseId: z.string().uuid(), academicYear: year, counselingRound: int.min(1), category: z.enum(["GEN", "OBC", "SC", "ST", "EWS"]), quota: z.enum(["AI", "HS", "OS"]), gender: z.enum(["Gender-Neutral", "Female-only"]), openingRank: int.min(1).nullable().optional(), closingRank: int.min(1).nullable().optional(), cutoffPercentile: z.number().min(0).max(100).nullable().optional() }),
@@ -59,7 +59,7 @@ export async function applyDataMutation(tx: Prisma.TransactionClient, mutation: 
   }
   if (resource === "exams" && operation !== "delete") {
     const pattern = { ...(existing?.patternJson || {}) };
-    for (const key of ["durationMinutes", "totalMarks", "examMode", "counselingSchedule"]) {
+    for (const key of ["shortName", "blogUrl", "durationMinutes", "totalMarks", "examMode", "counselingSchedule"]) {
       if (key in data) { if (data[key] === null || data[key] === "") delete pattern[key]; else pattern[key] = data[key]; delete data[key]; }
     }
     data.patternJson = pattern;
