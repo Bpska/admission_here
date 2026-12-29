@@ -8,9 +8,13 @@ import { Search, MapPin, FileText, ArrowRight, Loader2 } from "lucide-react";
 
 export interface HeroSearchBoxProps {
   liquidGlass?: boolean;
+  minimalTransparent?: boolean;
 }
 
-export function HeroSearchBox({ liquidGlass = true }: HeroSearchBoxProps) {
+export function HeroSearchBox({
+  liquidGlass = true,
+  minimalTransparent = false,
+}: HeroSearchBoxProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [pending, startTransition] = useTransition();
@@ -44,22 +48,58 @@ export function HeroSearchBox({ liquidGlass = true }: HeroSearchBoxProps) {
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-3xl mx-auto"
+      className={
+        minimalTransparent
+          ? "relative w-full max-w-[290px] sm:max-w-md"
+          : "relative w-full max-w-3xl mx-auto"
+      }
       onKeyDown={(event) => {
         if (event.key === "Escape") setFocused(false);
       }}
     >
+      {minimalTransparent ? (
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-full bg-transparent border border-white/60 hover:border-white/85 focus-within:border-white px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2 transition-colors"
+        >
+          <button
+            type="submit"
+            disabled={pending}
+            aria-label="Search"
+            className="!min-h-0 p-0 bg-transparent text-white/90 hover:text-white shrink-0 flex items-center justify-center cursor-pointer"
+          >
+            {pending ? (
+              <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
+            ) : (
+              <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            )}
+          </button>
+          <input
+            type="text"
+            aria-label="Search colleges, courses and blogs"
+            autoComplete="off"
+            onFocus={() => setFocused(true)}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setFocused(true);
+            }}
+            placeholder="Search colleges, courses, cities…"
+            className="w-full min-w-0 bg-transparent text-xs sm:text-sm text-white placeholder:text-white/80 focus:outline-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)]"
+          />
+        </form>
+      ) : (
       <form
         onSubmit={handleSubmit}
         className={
           liquidGlass
-            ? "rounded-2xl sm:rounded-full bg-white/15 backdrop-blur-2xl p-1.5 sm:p-2 border border-white/35 shadow-[0_12px_40px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.45)] transition-all focus-within:bg-white/22 focus-within:border-white/55 flex items-center gap-1.5 sm:gap-2"
+            ? "rounded-full bg-white/15 backdrop-blur-2xl p-1 sm:p-2 border border-white/35 shadow-[0_12px_40px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.45)] transition-all focus-within:bg-white/22 focus-within:border-white/55 flex items-center gap-1 sm:gap-2"
             : "bg-white rounded-2xl p-2 shadow-xl border border-slate-200 flex items-center gap-2"
         }
       >
-        <div className="flex-1 min-w-0 flex items-center px-3 sm:px-4 py-2 gap-2.5 sm:gap-3">
+        <div className="flex-1 min-w-0 flex items-center px-2.5 sm:px-4 py-1 sm:py-2 gap-1.5 sm:gap-3">
           <Search
-            className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 ${
+            className={`w-3.5 h-3.5 sm:w-5 sm:h-5 shrink-0 ${
               liquidGlass ? "text-white/90" : "text-slate-400"
             }`}
           />
@@ -76,7 +116,7 @@ export function HeroSearchBox({ liquidGlass = true }: HeroSearchBoxProps) {
             placeholder="Search colleges, cities, courses or blog topics…"
             className={
               liquidGlass
-                ? "w-full bg-transparent text-sm sm:text-base text-white placeholder:text-white/80 focus:outline-none"
+                ? "w-full bg-transparent text-xs sm:text-base text-white placeholder:text-white/80 focus:outline-none"
                 : "w-full bg-transparent text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none"
             }
           />
@@ -87,18 +127,19 @@ export function HeroSearchBox({ liquidGlass = true }: HeroSearchBoxProps) {
           disabled={pending}
           className={
             liquidGlass
-              ? "px-4 sm:px-6 py-2.5 rounded-xl sm:rounded-full font-bold text-xs sm:text-sm text-white bg-white/25 hover:bg-white/35 active:bg-white/40 border border-white/40 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] transition-all flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer"
+              ? "!min-h-0 px-3 sm:px-6 py-1.5 sm:py-2.5 rounded-full font-bold text-[11px] sm:text-sm text-white bg-white/25 hover:bg-white/35 active:bg-white/40 border border-white/40 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] transition-all flex items-center justify-center gap-1 sm:gap-2 shrink-0 cursor-pointer"
               : "px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-[#1a3068] hover:bg-[#152754] transition-colors flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           }
         >
           <span>{pending ? "Searching…" : "Search"}</span>
           {pending ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 animate-spin" />
           ) : (
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
           )}
         </button>
       </form>
+      )}
 
       {focused && query.trim().length >= 2 && (
         <div className="absolute top-auto left-0 right-0 z-30 mt-2 rounded-2xl border border-white/40 bg-white/95 backdrop-blur-xl shadow-2xl overflow-hidden text-left">

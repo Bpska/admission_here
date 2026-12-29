@@ -88,38 +88,42 @@ export function Navbar({ categories = [], exams = [], account }: { categories?: 
       <header ref={navBarRef} className="sticky top-0 z-50 w-full shadow-md">
         {/* Top Header Row: Logo, Search, Action Buttons */}
         <div className="w-full bg-white border-b border-slate-200">
-          <div className="w-full px-3 sm:px-5 lg:px-6 h-18 sm:h-20 flex items-center justify-between gap-4">
+          <div className="w-full px-2.5 sm:px-5 lg:px-6 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 shrink-0 py-1">
+            <Link href="/" className="flex items-center gap-1.5 shrink-0 py-1">
               <Image
                 src="/logo.png"
                 alt="Admission Here Logo"
                 width={260}
                 height={65}
-                className="h-12 sm:h-14 lg:h-[60px] w-auto object-contain transition-transform hover:scale-[1.02]"
+                className="h-8 sm:h-14 lg:h-[60px] w-auto object-contain transition-transform hover:scale-[1.02]"
                 priority
               />
             </Link>
 
-            {/* Global Search Bar (Center) */}
-            <div className="hidden md:flex flex-1 max-w-xl mx-4">
+            {/* Global Search Bar (Inline beside Logo on Mobile & Desktop) */}
+            <div className="flex flex-1 min-w-0 max-w-xl mx-0.5 sm:mx-4">
               <button
+                type="button"
                 onClick={() => setSearchOpen(true)}
-                aria-label="Search colleges and blogs"
-                className="w-full flex items-center justify-between px-4 py-2 text-xs text-slate-500 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-full transition-all cursor-pointer shadow-2xs"
+                aria-label="Search colleges, courses and blog articles"
+                className="w-full !min-h-0 flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-600 sm:text-slate-500 bg-slate-100/80 sm:bg-slate-50 hover:bg-slate-100 backdrop-blur-md border border-slate-200/90 sm:border-slate-300 rounded-full transition-all cursor-pointer shadow-2xs"
               >
-                <div className="flex items-center gap-2.5">
-                  <Search className="w-4 h-4 text-slate-400" />
-                  <span>Search colleges, courses and blog articles...</span>
+                <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                  <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1a3068] sm:text-slate-400 shrink-0" />
+                  <span className="truncate font-medium sm:font-normal">
+                    <span className="sm:hidden">Search colleges, courses…</span>
+                    <span className="hidden sm:inline">Search colleges, courses and blog articles...</span>
+                  </span>
                 </div>
-                <kbd className="px-2 py-0.5 text-[10px] bg-white border rounded text-slate-500 font-mono shadow-2xs">
+                <kbd className="hidden md:inline-block px-2 py-0.5 text-[10px] bg-white border rounded text-slate-500 font-mono shadow-2xs shrink-0">
                   ⌘K
                 </kbd>
               </button>
             </div>
 
             {/* Right Action Buttons */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-3 shrink-0">
               {/* 3-Dot Login Menu */}
               <div ref={loginMenuRef} className="relative">
                 <button
@@ -128,13 +132,13 @@ export function Navbar({ categories = [], exams = [], account }: { categories?: 
                   aria-label="Login options"
                   aria-expanded={loginMenuOpen}
                   aria-haspopup="menu"
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                  className={`!min-h-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                     loginMenuOpen
                       ? "border-[#1a3068] bg-slate-100 text-[#1a3068]"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-[#1a3068]"
                   }`}
                 >
-                  <MoreVertical className="w-5 h-5" />
+                  <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
 
                 {loginMenuOpen && (
@@ -181,32 +185,12 @@ export function Navbar({ categories = [], exams = [], account }: { categories?: 
               {/* Mobile Menu Hamburger */}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="md:hidden p-2 rounded-lg text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="md:hidden !min-h-0 p-1.5 rounded-lg text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
                 aria-label="Toggle navigation menu"
               >
-                {mobileMenuOpen ? <X className="w-6 h-6 text-red-600" /> : <Menu className="w-6 h-6" />}
+                {mobileMenuOpen ? <X className="w-5 h-5 text-red-600" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
-          </div>
-
-          {/* Mobile Responsive Liquid Glass Search Bar */}
-          <div className="md:hidden px-3 pb-3 pt-0.5">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search colleges, courses and blog articles"
-              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-slate-100/75 hover:bg-slate-100/95 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,31,74,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] text-xs text-slate-600 transition-all cursor-pointer"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Search className="w-4 h-4 text-[#1a3068] shrink-0" />
-                <span className="truncate font-medium">
-                  Search colleges, courses &amp; blogs…
-                </span>
-              </span>
-              <span className="shrink-0 rounded-full bg-white/85 border border-slate-200/80 px-2.5 py-0.5 text-[10px] font-bold text-[#1a3068]">
-                Search
-              </span>
-            </button>
           </div>
         </div>
 

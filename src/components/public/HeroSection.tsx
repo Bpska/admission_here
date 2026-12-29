@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
@@ -12,13 +11,12 @@ import type { PublicHeroSlide } from "@/lib/hero-slider";
 interface HeroSectionProps {
   slides: PublicHeroSlide[];
   intervalSeconds: number;
-  popularItems: { label: string; href: string }[];
+  popularItems?: { label: string; href: string }[];
 }
 
 export function HeroSection({
   slides,
   intervalSeconds,
-  popularItems,
 }: HeroSectionProps) {
   // trackIndex spans 0..slides.length (where slides.length is the cloned first slide for seamless infinite forward loop)
   const [trackIndex, setTrackIndex] = useState(0);
@@ -27,7 +25,6 @@ export function HeroSection({
 
   const hasMultiple = slides.length > 1;
   const renderedSlides = hasMultiple ? [...slides, slides[0]] : slides;
-  const activeDotIndex = slides.length > 0 ? trackIndex % slides.length : 0;
 
   useEffect(() => {
     setTransitionEnabled(false);
@@ -94,7 +91,7 @@ export function HeroSection({
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden border-b border-slate-900/20 bg-slate-950 min-h-[540px] sm:min-h-[620px] lg:min-h-[680px] flex flex-col justify-center pt-20 sm:pt-28 lg:pt-32 pb-20 sm:pb-28 lg:pb-32 text-white"
+      className="relative overflow-hidden border-b border-slate-900/20 bg-slate-950 min-h-[215px] sm:min-h-[560px] lg:min-h-[640px] flex flex-col justify-end pt-8 pb-6 sm:pt-20 sm:pb-16 lg:pb-20 text-white"
     >
       {/* Background: Admin-controlled infinite forward sliding images OR clean gradient backdrop */}
       {slides.length > 0 ? (
@@ -110,7 +107,7 @@ export function HeroSection({
             {renderedSlides.map((slide, idx) => (
               <div
                 key={`${slide.id}-${idx}`}
-                className="relative h-full shrink-0 overflow-hidden"
+                className="relative h-full shrink-0 overflow-hidden bg-slate-950"
                 style={{ width: `${100 / renderedSlides.length}%` }}
               >
                 <img
@@ -121,8 +118,8 @@ export function HeroSection({
               </div>
             ))}
           </div>
-          {/* Subtle neutral scrim so images look clear, sharp, and vibrant while keeping text readable */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/25 to-black/50" />
+          {/* Subtle bottom-left scrim so sliding images stay bright & clear while bottom-left text is crisp */}
+          <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
         </div>
       ) : (
         <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden">
@@ -162,73 +159,29 @@ export function HeroSection({
         </>
       )}
 
-      {/* Foreground Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center space-y-6 sm:space-y-7 max-w-5xl mx-auto">
-          {/* Main Headline */}
-          <h1 className="text-[clamp(1.15rem,4.2vw,3.25rem)] font-black tracking-tight text-white leading-[1.14] whitespace-nowrap drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)]">
-            Explore Better.{" "}
+      {/* Foreground Content — Lower Left (lifted slightly above bottom edge) */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div className="text-left space-y-1.5 sm:space-y-2.5 max-w-md sm:max-w-lg">
+          {/* Main Tagline */}
+          <h1 className="text-lg sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+            Your Future{" "}
             <span className="bg-gradient-to-r from-amber-300 via-yellow-200 to-sky-200 bg-clip-text text-transparent">
-              Compare Smarter.
+              Starts Here.
             </span>
           </h1>
 
-          {/* Liquid Glass Search Bar (no dropdown filters) */}
-          <div className="pt-1">
-            <HeroSearchBox liquidGlass />
-          </div>
+          {/* 2-Line Compact Description */}
+          <p className="text-[11px] sm:text-sm lg:text-[15px] text-white/90 font-medium leading-snug drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+            Find the right college. Choose the right career.
+            <br />
+            Build the future you dream of.
+          </p>
 
-          {/* Separate Transparent Liquid Glass Popular Colleges Section */}
-          {popularItems.length > 0 && (
-            <section
-              aria-label="Popular colleges"
-              className="mx-auto max-w-3xl rounded-2xl bg-white/10 backdrop-blur-xl border border-white/25 px-4 py-3 shadow-[0_8px_28px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.3)]"
-            >
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-                <span className="text-white/90 font-bold tracking-wide uppercase text-[11px] mr-1">
-                  Popular:
-                </span>
-                {popularItems.map((item) => (
-                  <Link
-                    key={item.href + item.label}
-                    href={item.href}
-                    className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/28 border border-white/30 text-white text-xs font-semibold backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] transition-all hover:-translate-y-0.5"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
+          {/* Single Pure-Transparent Search Box with Search Icon */}
+          <div className="pt-1 sm:pt-1.5">
+            <HeroSearchBox minimalTransparent />
+          </div>
         </div>
-
-        {/* Slide Indicator Dots & Caption */}
-        {slides.length > 0 && (
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            {slides[activeDotIndex]?.title && (
-              <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-black/40 border border-white/20 text-white backdrop-blur-sm">
-                {slides[activeDotIndex].title}
-              </span>
-            )}
-            {hasMultiple && (
-              <div className="flex items-center gap-1.5 bg-black/40 border border-white/20 rounded-full px-3 py-1.5 backdrop-blur-sm">
-                {slides.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => {
-                      setTransitionEnabled(true);
-                      setTrackIndex(idx);
-                    }}
-                    aria-label={`Show background slide ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${idx === activeDotIndex ? "w-6 bg-amber-300" : "w-2 bg-white/50 hover:bg-white/80"
-                      }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </section>
   );
