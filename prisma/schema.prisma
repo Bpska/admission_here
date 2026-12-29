@@ -972,6 +972,7 @@ model HeroSlide {
   uploaderId String?  @db.Uuid
   sortOrder  Int      @default(1)
   title      String?  @db.VarChar(160)
+  linkUrl    String?
   mimeType   String
   size       Int
   data       Bytes

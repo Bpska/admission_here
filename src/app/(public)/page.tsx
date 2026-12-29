@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { CollegeCard } from "@/components/public/CollegeCard";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { HeroSection } from "@/components/public/HeroSection";
+import { AcademicDisciplineList, type DisciplineRow } from "@/components/public/AcademicDisciplineList";
 import { LatestArticlesSection } from "@/components/public/LatestArticlesSection";
 import { constructSeoMetadata } from "@/lib/seo/metadata";
 import { 
@@ -302,12 +303,12 @@ export default async function HomePage() {
           </div>
 
           {(() => {
-            const streamMeta: Record<string, { code: string; desc: string; href: string; icon: typeof Cog; iconTone: string; badge: string }> = {
+            const streamMeta: Record<string, { code: string; desc: string; href: string; iconName: DisciplineRow["iconName"]; iconTone: string; badge: string }> = {
               Engineering: {
                 code: "B.Tech / B.E / M.Tech",
                 desc: "Published Engineering institutions, branches & tuition structures",
                 href: "/colleges/b-tech",
-                icon: Cog,
+                iconName: "cog",
                 iconTone: "border-blue-100 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300",
                 badge: "Engineering",
               },
@@ -315,7 +316,7 @@ export default async function HomePage() {
                 code: "MBA / PGDM / BBA",
                 desc: "Published Management institutes & business programs",
                 href: "/colleges/mba",
-                icon: BriefcaseBusiness,
+                iconName: "briefcase",
                 iconTone: "border-violet-100 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300",
                 badge: "Management",
               },
@@ -323,13 +324,13 @@ export default async function HomePage() {
                 code: "MBBS / BDS / MD",
                 desc: "Published Medical & Dental colleges",
                 href: "/colleges/mbbs",
-                icon: Stethoscope,
+                iconName: "stethoscope",
                 iconTone: "border-emerald-100 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300",
                 badge: "Medical",
               },
             };
 
-            const cards = orderedDisciplines
+            const cards: DisciplineRow[] = orderedDisciplines
               .flatMap((item) => {
                 if (item.key === RANK_PREDICTOR_KEY) {
                   if (entranceExams.length === 0) return [];
@@ -337,21 +338,19 @@ export default async function HomePage() {
                     title: "Rank Predictor",
                     code: "Score-to-College Engine",
                     desc: "Calculate cutoff probabilities based on category, state quota & rank",
-                    count: entranceExams.slice(0, 3).map((e) => e.name).join(", "),
                     href: `/college-predictor/${entranceExams[0].slug}`,
-                    icon: Calculator,
+                    iconName: "calculator" as const,
                     iconTone: "border-amber-100 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300",
                     badge: "Predictor",
                   }];
                 }
 
                 const stream = item.key;
-                const count = item.collegeCount ?? 0;
                 const meta = streamMeta[stream] || {
                   code: stream,
                   desc: `Published ${stream} colleges and programs`,
                   href: `/colleges?stream=${encodeURIComponent(stream)}`,
-                  icon: BookOpen,
+                  iconName: "book" as const,
                   iconTone: "border-slate-200 bg-slate-100 text-slate-700",
                   badge: stream,
                 };
@@ -359,9 +358,8 @@ export default async function HomePage() {
                   title: stream,
                   code: meta.code,
                   desc: meta.desc,
-                  count: `${count} ${count === 1 ? "College" : "Colleges"}`,
                   href: meta.href,
-                  icon: meta.icon,
+                  iconName: meta.iconName,
                   iconTone: meta.iconTone,
                   badge: meta.badge,
                 }];
@@ -371,48 +369,7 @@ export default async function HomePage() {
               return <p className="text-sm text-muted-foreground">No academic disciplines or exams have been added yet.</p>;
             }
 
-            return (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {cards.map((card) => (
-                  <Link
-                    key={card.title}
-                    href={card.href}
-                    className="group relative bg-card hover:bg-card/90 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden hover:-translate-y-1"
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${card.iconTone}`}>
-                          <card.icon className="h-6 w-6" strokeWidth={1.75} />
-                        </div>
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-primary/10 text-primary uppercase">
-                          {card.badge}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="font-black text-lg text-foreground group-hover:text-primary transition-colors">
-                          {card.title}
-                        </h3>
-                        <p className="text-[11px] font-semibold text-slate-500 mb-2">
-                          {card.code}
-                        </p>
-                        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
-                          {card.desc}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-5 flex items-center justify-between text-xs">
-                      <span className="font-bold text-foreground line-clamp-1">{card.count}</span>
-                      <div className="flex items-center gap-1 font-bold text-primary group-hover:translate-x-1 transition-transform shrink-0">
-                        <span>Explore</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            );
+            return <AcademicDisciplineList items={cards} />;
           })()}
         </div>
       </section>

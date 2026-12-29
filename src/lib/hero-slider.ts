@@ -10,6 +10,7 @@ export interface PublicHeroSlide {
   id: string;
   sortOrder: number;
   title: string | null;
+  linkUrl: string | null;
   imageUrl: string;
 }
 
@@ -50,6 +51,7 @@ export interface HeroSlideSummary {
   id: string;
   sortOrder: number;
   title: string | null;
+  linkUrl: string | null;
   mimeType: string;
   size: number;
   isActive: boolean;
@@ -62,6 +64,7 @@ type RawHeroSlideMeta = {
   id: string;
   sortOrder: number;
   title: string | null;
+  linkUrl?: string | null;
   mimeType: string;
   size: number;
   isActive: boolean;
@@ -82,6 +85,7 @@ export function serializeHeroSlide(s: RawHeroSlideMeta): HeroSlideSummary {
     id: s.id,
     sortOrder: Number(s.sortOrder),
     title: s.title,
+    linkUrl: s.linkUrl ?? null,
     mimeType: s.mimeType,
     size: Number(s.size),
     isActive: Boolean(s.isActive),
@@ -106,6 +110,7 @@ export async function getPublicHeroSliderData(): Promise<{
           id: true,
           sortOrder: true,
           title: true,
+          linkUrl: true,
           updatedAt: true,
         },
       }),
@@ -121,6 +126,7 @@ export async function getPublicHeroSliderData(): Promise<{
         id: s.id,
         sortOrder: s.sortOrder,
         title: s.title,
+        linkUrl: s.linkUrl ?? null,
         imageUrl: `/api/v1/hero-slides/${s.id}/image?v=${s.updatedAt.getTime()}`,
       })),
       intervalSeconds: config?.intervalSeconds ?? DEFAULT_SLIDE_INTERVAL_SECONDS,
@@ -130,8 +136,8 @@ export async function getPublicHeroSliderData(): Promise<{
 
   // Fallback for a running dev server whose global PrismaClient was cached before migration 024
   const [slides, configs, popularColleges] = await Promise.all([
-    db.$queryRaw<Array<{ id: string; sortOrder: number; title: string | null; updatedAt: Date }>>`
-      SELECT "id"::text AS "id", "sortOrder", "title", "updatedAt"
+    db.$queryRaw<Array<{ id: string; sortOrder: number; title: string | null; linkUrl: string | null; updatedAt: Date }>>`
+      SELECT "id"::text AS "id", "sortOrder", "title", "linkUrl", "updatedAt"
       FROM "HeroSlide"
       WHERE "isActive" = true
       ORDER BY "sortOrder" ASC, "createdAt" ASC
@@ -148,6 +154,7 @@ export async function getPublicHeroSliderData(): Promise<{
       id: s.id,
       sortOrder: Number(s.sortOrder),
       title: s.title,
+      linkUrl: s.linkUrl ?? null,
       imageUrl: `/api/v1/hero-slides/${s.id}/image?v=${new Date(s.updatedAt).getTime()}`,
     })),
     intervalSeconds: configs[0]?.intervalSeconds ?? DEFAULT_SLIDE_INTERVAL_SECONDS,

@@ -9,6 +9,7 @@ export const runtime = "nodejs";
 
 const UpdateSlideSchema = z.object({
   title: z.string().trim().max(160).nullable().optional(),
+  linkUrl: z.string().trim().max(500).nullable().optional(),
   sortOrder: z.number().int().min(1).max(99).optional(),
   isActive: z.boolean().optional(),
 });

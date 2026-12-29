@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import Link from "next/link";
 import { HeroSearchBox } from "@/components/public/HeroSearchBox";
 import type { PublicHeroSlide } from "@/lib/hero-slider";
 
@@ -158,6 +159,26 @@ export function HeroSection({
           </button>
         </>
       )}
+
+      {/* Center-Bottom Sliding College Name (no border, compact) */}
+      {slides.length > 0 && (() => {
+        const activeSlide = slides[trackIndex % slides.length];
+        if (!activeSlide?.title) return null;
+        const label = (
+          <span className="inline-block text-center text-xs sm:text-sm font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] tracking-tight px-2 py-0.5 hover:underline">
+            {activeSlide.title}
+          </span>
+        );
+        return (
+          <div className="pointer-events-auto absolute inset-x-0 bottom-2 sm:bottom-3 z-20 flex justify-center px-4">
+            {activeSlide.linkUrl ? (
+              <Link href={activeSlide.linkUrl}>{label}</Link>
+            ) : (
+              label
+            )}
+          </div>
+        );
+      })()}
 
       {/* Foreground Content — Lower Left (lifted slightly above bottom edge) */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
