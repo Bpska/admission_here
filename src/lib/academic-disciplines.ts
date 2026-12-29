@@ -41,8 +41,28 @@ function normalizeSavedEntries(raw: unknown): SavedDisciplineConfigEntry[] {
   return out;
 }
 
+let disciplineTableEnsured = false;
+
+async function ensureAcademicDisciplineTable(): Promise<void> {
+  if (disciplineTableEnsured) return;
+  try {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "AcademicDisciplineConfig" (
+        "id" TEXT NOT NULL DEFAULT 'default',
+        "orderJson" JSONB,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "AcademicDisciplineConfig_pkey" PRIMARY KEY ("id")
+      );
+    `);
+    disciplineTableEnsured = true;
+  } catch {
+    // Allow callers to fall back gracefully
+  }
+}
+
 async function readSavedDisciplineConfig(): Promise<SavedDisciplineConfigEntry[]> {
   try {
+    await ensureAcademicDisciplineTable();
     const rows = await db.$queryRaw<Array<{ orderJson: unknown }>>`
       SELECT "orderJson" FROM "AcademicDisciplineConfig" WHERE "id" = 'default' LIMIT 1
     `;
@@ -132,6 +152,7 @@ export async function getOrderedDisciplinesForHome(): Promise<DisciplineDisplayI
 export async function saveAdminDisciplineOrder(
   entries: SavedDisciplineConfigEntry[],
 ): Promise<SavedDisciplineConfigEntry[]> {
+  await ensureAcademicDisciplineTable();
   const cleaned = normalizeSavedEntries(entries)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((item, idx) => ({ ...item, sortOrder: idx + 1 }));

@@ -53,6 +53,28 @@ const STARTER_CARDS = [
 ];
 
 async function main() {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "MostSearchedCard" (
+      "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+      "slug" TEXT NOT NULL,
+      "title" TEXT NOT NULL,
+      "description" TEXT NOT NULL,
+      "icon" TEXT NOT NULL DEFAULT 'GraduationCap',
+      "sortOrder" INTEGER NOT NULL DEFAULT 1,
+      "isActive" BOOLEAN NOT NULL DEFAULT true,
+      "collegeSlugs" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "MostSearchedCard_pkey" PRIMARY KEY ("id")
+    );
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE UNIQUE INDEX IF NOT EXISTS "MostSearchedCard_slug_key" ON "MostSearchedCard"("slug");
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE INDEX IF NOT EXISTS "MostSearchedCard_isActive_sortOrder_idx" ON "MostSearchedCard"("isActive", "sortOrder");
+  `);
+
   const existing = await prisma.$queryRaw`SELECT COUNT(*)::int AS cnt FROM "MostSearchedCard"`;
   const count = Number(existing[0]?.cnt || 0);
   if (count > 0) {

@@ -51,8 +51,41 @@ export function normalizeCardSlug(raw: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+let tableEnsured = false;
+
+export async function ensureMostSearchedTable(): Promise<void> {
+  if (tableEnsured) return;
+  try {
+    await db.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "MostSearchedCard" (
+        "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+        "slug" TEXT NOT NULL,
+        "title" TEXT NOT NULL,
+        "description" TEXT NOT NULL,
+        "icon" TEXT NOT NULL DEFAULT 'GraduationCap',
+        "sortOrder" INTEGER NOT NULL DEFAULT 1,
+        "isActive" BOOLEAN NOT NULL DEFAULT true,
+        "collegeSlugs" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "MostSearchedCard_pkey" PRIMARY KEY ("id")
+      );
+    `);
+    await db.$executeRawUnsafe(`
+      CREATE UNIQUE INDEX IF NOT EXISTS "MostSearchedCard_slug_key" ON "MostSearchedCard"("slug");
+    `);
+    await db.$executeRawUnsafe(`
+      CREATE INDEX IF NOT EXISTS "MostSearchedCard_isActive_sortOrder_idx" ON "MostSearchedCard"("isActive", "sortOrder");
+    `);
+    tableEnsured = true;
+  } catch {
+    // Allow callers to handle gracefully if DB is temporarily unreachable
+  }
+}
+
 export async function getPublicMostSearchedCards(): Promise<MostSearchedCardItem[]> {
   try {
+    await ensureMostSearchedTable();
     const rows = await db.$queryRaw<RawCardRow[]>`
       SELECT "id"::text AS "id", "slug", "title", "description", "icon", "sortOrder", "isActive", "collegeSlugs", "createdAt", "updatedAt"
       FROM "MostSearchedCard"
@@ -69,6 +102,7 @@ export async function getPublicMostSearchedCardBySlug(
   slug: string,
 ): Promise<MostSearchedCardItem | null> {
   try {
+    await ensureMostSearchedTable();
     const rows = await db.$queryRaw<RawCardRow[]>`
       SELECT "id"::text AS "id", "slug", "title", "description", "icon", "sortOrder", "isActive", "collegeSlugs", "createdAt", "updatedAt"
       FROM "MostSearchedCard"
@@ -82,6 +116,7 @@ export async function getPublicMostSearchedCardBySlug(
 }
 
 export async function getAdminMostSearchedCards(): Promise<MostSearchedCardItem[]> {
+  await ensureMostSearchedTable();
   const rows = await db.$queryRaw<RawCardRow[]>`
     SELECT "id"::text AS "id", "slug", "title", "description", "icon", "sortOrder", "isActive", "collegeSlugs", "createdAt", "updatedAt"
     FROM "MostSearchedCard"
