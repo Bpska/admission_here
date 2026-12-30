@@ -164,9 +164,5 @@ export function BlogViewTracker({
       window.removeEventListener("online", online);
     };
   }, [blogId]);
-  return (
-    <span title="One view per article visit after 45 active seconds. Background and unfocused time do not count.">
-      {views.toLocaleString("en-IN")} Views
-    </span>
-  );
+  return null;
 }

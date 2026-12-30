@@ -134,10 +134,6 @@ export function LatestArticlesSection({ articles }: LatestArticlesSectionProps) 
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                        <Eye className="w-3.5 h-3.5" />
-                        {featuredArticle.viewCount.toLocaleString()} views
-                      </span>
                       <span className="flex items-center gap-1 whitespace-nowrap">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
                         {new Date(

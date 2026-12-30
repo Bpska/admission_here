@@ -92,7 +92,7 @@ export function HeroSection({
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden border-b border-slate-900/20 bg-slate-950 min-h-[215px] sm:min-h-[560px] lg:min-h-[640px] flex flex-col justify-end pt-8 pb-6 sm:pt-20 sm:pb-16 lg:pb-20 text-white"
+      className="relative overflow-hidden border-b border-slate-900/20 bg-slate-950 min-h-[230px] sm:min-h-[560px] lg:min-h-[640px] flex flex-col justify-end pt-8 pb-11 sm:pt-20 sm:pb-16 lg:pb-20 text-white"
     >
       {/* Background: Admin-controlled infinite forward sliding images OR clean gradient backdrop */}
       {slides.length > 0 ? (
@@ -170,7 +170,7 @@ export function HeroSection({
           </span>
         );
         return (
-          <div className="pointer-events-auto absolute inset-x-0 bottom-2 sm:bottom-3 z-20 flex justify-center px-4">
+          <div className="pointer-events-auto absolute inset-x-0 bottom-1.5 sm:bottom-3 z-20 flex justify-center px-4">
             {activeSlide.linkUrl ? (
               <Link href={activeSlide.linkUrl}>{label}</Link>
             ) : (

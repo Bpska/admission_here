@@ -308,10 +308,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   })}
                 </time>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5 shrink-0" />
-                <BlogViewTracker key={post.id} blogId={post.id} initialViews={stats.views} />
-              </span>
+              <BlogViewTracker key={post.id} blogId={post.id} initialViews={stats.views} />
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 shrink-0" />
                 {reading.readingMinutes} min read
