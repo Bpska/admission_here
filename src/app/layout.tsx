@@ -13,7 +13,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Admission Here | Higher Education Discovery & Cutoff Platform",
   description:
-    "India's authoritative Higher Education Discovery Directory, Cutoff Predictor Engine, and Dual AI Search Engine Platform.",
+    "Admission Here is a private educational information platform helping students explore colleges, courses, tuition fees, cutoffs, and admissions across Odisha, Bihar, Jharkhand, and India.",
 };
 
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-KKLVJP8K";

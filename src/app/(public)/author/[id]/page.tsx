@@ -75,7 +75,7 @@ export default async function AuthorProfilePage({ params }: Props) {
     })),
   );
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in";
   const personSchema = {
     "@context": "https://schema.org",
     "@type": "Person",

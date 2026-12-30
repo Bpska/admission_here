@@ -5,6 +5,8 @@ import { getPublicMostSearchedCards } from "@/lib/most-searched";
 import { getMostSearchedIconMeta } from "@/lib/most-searched-icons";
 import { getOrderedDisciplinesForHome, RANK_PREDICTOR_KEY } from "@/lib/academic-disciplines";
 import { getPublicOdishaSpotlightColleges } from "@/lib/homepage-spotlight";
+import { getLiveSeoDirectoryPages } from "@/lib/seo-directory";
+import { generateOrganizationJsonLd } from "@/lib/seo/json-ld";
 import Link from "next/link";
 import Image from "next/image";
 import { db } from "@/lib/db";
@@ -51,11 +53,12 @@ export const metadata = constructSeoMetadata({
 
 export default async function HomePage() {
   await publishDueScheduledBlogs();
-  const [orderedDisciplines, heroSlider, mostSearchedCards, odishaColleges] = await Promise.all([
+  const [orderedDisciplines, heroSlider, mostSearchedCards, odishaColleges, liveSeoPages] = await Promise.all([
     getOrderedDisciplinesForHome(),
     getPublicHeroSliderData(),
     getPublicMostSearchedCards(),
     getPublicOdishaSpotlightColleges(),
+    getLiveSeoDirectoryPages(),
   ]);
 
   // Fetch National Top Colleges
@@ -91,16 +94,17 @@ export default async function HomePage() {
 
   const blogStats = await getBlogStats(blogs.map(post => post.id));
 
+  const siteOrigin = (process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in").replace(/\/+$/, "");
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "Admission Here",
-    url: process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in",
+    url: siteOrigin,
     potentialAction: {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in"}/api/v1/search/hybrid?q={search_term_string}`,
+        urlTemplate: `${siteOrigin}/colleges?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
@@ -109,6 +113,7 @@ export default async function HomePage() {
   return (
     <>
       <JsonLdScript data={websiteSchema} />
+      <JsonLdScript data={generateOrganizationJsonLd()} />
 
       {/* Hero Section with Admin-Controlled Sliding Background & Popular Colleges */}
       <HeroSection
@@ -620,6 +625,53 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Explore Colleges by State & City (Live SEO Internal Links Hub) */}
+      {liveSeoPages.length > 0 && (
+        <section className="py-7 sm:py-14 bg-white border-t border-slate-200">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-5">
+            <div>
+              <h2 className="text-base sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                Explore Colleges by State, City &amp; Course
+              </h2>
+              <p className="text-[11px] sm:text-sm text-slate-600 mt-0.5">
+                Direct directories for Odisha, Bihar, and Jharkhand with fees, approvals, and admission steps.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {liveSeoPages
+                  .filter((p) => p.kind === "state" || p.kind === "place")
+                  .map((p) => (
+                    <Link
+                      key={p.href}
+                      href={p.href}
+                      className="px-3 py-1.5 rounded-full border border-blue-200 bg-blue-50/70 text-[#1a3068] hover:bg-[#1a3068] hover:text-white text-[11px] sm:text-xs font-bold transition-colors"
+                    >
+                      {p.label} ({p.count})
+                    </Link>
+                  ))}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                {liveSeoPages
+                  .filter((p) => p.kind === "state-course" || p.kind === "place-course")
+                  .slice(0, 24)
+                  .map((p) => (
+                    <Link
+                      key={p.href}
+                      href={p.href}
+                      className="px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#1a3068] hover:text-[#1a3068] text-[10px] sm:text-xs font-semibold transition-colors"
+                    >
+                      {p.label}
+                    </Link>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Why Choose Admission Here Section (last section after Top Ranked Universities in India) */}
       <section className="py-7 sm:py-20 bg-slate-50 border-t border-slate-200">

@@ -13,9 +13,10 @@ export default function robots(): MetadataRoute.Robots {
     };
   }
 
-  const baseUrl =
+  const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.NEXT_PUBLIC_PUBLIC_URL ? getPublicSiteOrigin() : "https://admissionshub.in");
+    (process.env.NEXT_PUBLIC_PUBLIC_URL ? getPublicSiteOrigin() : "https://admissionhere.in")
+  ).replace(/\/+$/, "");
 
   return {
     rules: [

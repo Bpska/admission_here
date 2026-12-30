@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in";
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in";
 
 interface MetadataOptions {
   title: string;
@@ -11,6 +11,7 @@ interface MetadataOptions {
   ogDescription?: string;
   ogImage?: string;
   ogImageAlt?: string;
+  /** @deprecated Kept for call-site compatibility; meta keywords tag is intentionally omitted per SEO best practices. */
   keywords?: string[];
   type?: "website" | "article";
   noIndex?: boolean;
@@ -26,31 +27,19 @@ export function constructSeoMetadata({
   ogDescription,
   ogImage = "/logo.png",
   ogImageAlt,
-  keywords = [],
   type = "website",
   noIndex = false,
   noFollow = false,
 }: MetadataOptions): Metadata {
   const url = canonicalUrl || `${BASE_URL}${canonicalPath}`;
-  const socialTitle = ogTitle || `${title} | AdmissionsHub`;
+  const fullTitle = title.includes("Admission Here") ? title : `${title} | Admission Here`;
+  const socialTitle = ogTitle || fullTitle;
   const socialDescription = ogDescription || description;
   const resolvedImage = ogImage.startsWith("http") ? ogImage : `${BASE_URL}${ogImage}`;
 
-  const defaultKeywords = [
-    "Colleges in India",
-    "College Admissions 2027",
-    "B.Tech Cutoffs",
-    "NIRF Rankings",
-    "College Predictor",
-    "Exam Dates",
-    "Placement Statistics",
-    ...keywords,
-  ];
-
   return {
-    title: `${title} | AdmissionsHub`,
+    title: fullTitle,
     description,
-    keywords: defaultKeywords,
     alternates: {
       canonical: url,
     },
@@ -58,7 +47,7 @@ export function constructSeoMetadata({
       title: socialTitle,
       description: socialDescription,
       url,
-      siteName: "AdmissionsHub Discovery & CMS",
+      siteName: "Admission Here",
       images: [
         {
           url: resolvedImage,

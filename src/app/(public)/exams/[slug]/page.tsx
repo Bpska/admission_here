@@ -92,14 +92,16 @@ export default async function ExamHubPage({ params }: ExamPageProps) {
       String(value).trim() !== "",
   );
 
-  const formatDate = (d: Date | null) =>
-    d
-      ? new Date(d).toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : null;
+  const formatDate = (d: Date | null) => {
+    if (!d) return null;
+    const dt = new Date(d);
+    if (dt.getFullYear() < 2027) return "2027 dates not officially announced yet";
+    return dt.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
   const appStart = formatDate(exam.applicationStart);
   const appEnd = formatDate(exam.applicationEnd);

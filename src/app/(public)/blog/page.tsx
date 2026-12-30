@@ -12,9 +12,9 @@ import { blogCategoryLabel } from "@/lib/blog-seo/types";
 export const dynamic = "force-dynamic";
 
 export const metadata = constructSeoMetadata({
-  title: "AdmissionsHub Editorial & Live Exam Updates 2027",
+  title: "Admission Here Editorial & Exam Updates 2027",
   description:
-    "Authoritative cutoff analysis, JoSAA seat allotment updates, entrance exam results, and college roundups authored by education specialists.",
+    "Cutoff analysis, OJEE and JoSAA counselling updates, entrance exam news, and college admission guides for students in Odisha, Bihar, Jharkhand, and India.",
   canonicalPath: "/blog",
 });
 
@@ -45,7 +45,7 @@ export default async function BlogHubPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Authoritative Education Journalism & Live Tickers</span>
+            <span>Admission Here Education Guides &amp; Exam Updates</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight">
             Editorial Blog & Exam News Desk

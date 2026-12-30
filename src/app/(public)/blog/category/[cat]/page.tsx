@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: CategoryPageProps) {
   if (!Object.values(BlogCategory).includes(normalizedCategory as BlogCategory)) notFound();
 
   return constructSeoMetadata({
-    title: `${cat.replace(/-/g, " ").toUpperCase()} - AdmissionsHub News`,
+    title: `${cat.replace(/-/g, " ").toUpperCase()} - Admission Here News`,
     description: `Latest articles, cutoff analyses, and official updates for ${cat.replace(/-/g, " ")}.`,
     canonicalPath: `/blog/category/${cat}`,
   });

@@ -42,21 +42,21 @@ export function Footer({ data }: { data?: PublicFooterData }) {
               />
             </Link>
             <p className="text-xs leading-relaxed text-slate-600">
-              Admission Here is India&apos;s authoritative higher education discovery directory, cutoff analytics engine, and official counseling portal. Built for students navigating JoSAA, CSAB, NEET, OJEE, and CAT seat allotments.
+              Admission Here is a private educational information website helping students in Odisha, Bihar, Jharkhand, and across India compare colleges, courses, fees, and admission routes. Official seat allotments happen only on government portals such as OJEE, JoSAA, CSAB, NEET, DMET, and BCECEB.
             </p>
 
             <div className="flex flex-col gap-2 pt-1 text-xs font-semibold text-slate-800">
               <div className="flex items-center gap-2 text-[#1F8040]">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>100% Verified JoSAA &amp; NEET Cutoffs</span>
+                <span>Recorded Cutoff &amp; Fee Directory</span>
               </div>
               <div className="flex items-center gap-2 text-[#1a3068]">
                 <MapPin className="w-4 h-4 shrink-0" />
-                <span>Odisha &amp; Pan-India University Data</span>
+                <span>Odisha, Bihar, Jharkhand &amp; Pan-India Data</span>
               </div>
               <div className="flex items-center gap-2 text-[#C41E1E]">
                 <Award className="w-4 h-4 shrink-0" />
-                <span>NIRF, NAAC &amp; AICTE Certified</span>
+                <span>Independent Private Information Site</span>
               </div>
             </div>
 

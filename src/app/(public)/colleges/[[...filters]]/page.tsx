@@ -14,6 +14,7 @@ import { redirect, notFound } from "next/navigation";
 import { findNavbarFilter } from "@/lib/custom-navbar-filters";
 import { NAVBAR_FILTERS, defaultNavbarFilter } from "@/lib/navbar-filters";
 import { getPublicMostSearchedCardBySlug } from "@/lib/most-searched";
+import { getLiveSeoDirectoryPages, PLACE_SLUG_ALIASES, slugifyPlace } from "@/lib/seo-directory";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 
@@ -64,6 +65,37 @@ export async function generateMetadata({ params, searchParams }: CollegesPagePro
     title = `Top ${parts.join(" ")} Colleges`;
   }
 
+  // Point filter URLs like ?state=Odisha or ?district=Bhubaneswar to their matching live static SEO page canonical when one exists
+  let matchedSeoCanonical: string | null = null;
+  if (!selectedCollection && !selectedFilter && !query && filters.length === 0) {
+    const rawPlace = sParams.district?.trim() || "";
+    const rawState = sParams.state?.trim() || "";
+    const placeSlug = rawPlace ? (PLACE_SLUG_ALIASES[slugifyPlace(rawPlace)] || slugifyPlace(rawPlace)) : "";
+    const stateSlug = rawState ? slugifyPlace(rawState) : "";
+    const streamRaw = (sParams.stream || sParams.course || "").trim().toLowerCase();
+    const courseSlug =
+      /b\.?tech|engineering/.test(streamRaw) ? "btech"
+      : /bsc.?nursing/.test(streamRaw) ? "bsc-nursing"
+      : /\bgnm\b/.test(streamRaw) ? "gnm"
+      : /\banm\b/.test(streamRaw) ? "anm"
+      : /nursing/.test(streamRaw) ? "nursing"
+      : /pharm/.test(streamRaw) ? "pharmacy"
+      : /diploma|polytechnic/.test(streamRaw) ? "diploma"
+      : /\bbca\b/.test(streamRaw) ? "bca"
+      : /\bmba\b|management/.test(streamRaw) ? "mba"
+      : /\bmca\b/.test(streamRaw) ? "mca"
+      : "";
+
+    const targetLoc = placeSlug || stateSlug;
+    if (targetLoc) {
+      const candidateHref = courseSlug ? `/${courseSlug}-colleges-in-${targetLoc}` : `/colleges-in-${targetLoc}`;
+      const livePages = await getLiveSeoDirectoryPages();
+      if (livePages.some((p) => p.href === candidateHref)) {
+        matchedSeoCanonical = candidateHref;
+      }
+    }
+  }
+
   return constructSeoMetadata({
     title: selectedCollection?.title || selectedFilter?.label || title,
     description: selectedCollection
@@ -71,11 +103,15 @@ export async function generateMetadata({ params, searchParams }: CollegesPagePro
       : selectedFilter?.custom
         ? `Explore ${selectedFilter.label}: compare available colleges, courses, fees and admission information.`
         : description,
-    canonicalPath: selectedCollection
-      ? `/colleges?collection=${encodeURIComponent(selectedCollection.slug)}`
-      : selectedFilter?.custom
-        ? selectedFilter.href
-        : `/colleges/${filters.join("/")}${selectedFilter ? `?navFilter=${encodeURIComponent(selectedFilter.id)}` : ""}`,
+    canonicalPath: matchedSeoCanonical
+      ? matchedSeoCanonical
+      : selectedCollection
+        ? `/colleges?collection=${encodeURIComponent(selectedCollection.slug)}`
+        : selectedFilter?.custom
+          ? selectedFilter.href
+          : filters.length > 0
+            ? `/colleges/${filters.join("/")}${selectedFilter ? `?navFilter=${encodeURIComponent(selectedFilter.id)}` : ""}`
+            : `/colleges${selectedFilter ? `?navFilter=${encodeURIComponent(selectedFilter.id)}` : ""}`,
   });
 }
 

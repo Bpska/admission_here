@@ -204,23 +204,22 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
           </div>
         </section>
 
-        {/* SECTION 3: ABOUT & OVERVIEW */}
-        <section className="bg-card border rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
-          <h2 className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2 border-b pb-3">
-            <Building2 className="w-4 h-4 text-primary" />
-            <span>About {college.name}</span>
-          </h2>
-          {college.overviewHtml ? (
-            <div
-              className="prose prose-slate dark:prose-invert max-w-none text-xs sm:text-sm text-foreground/85 leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: college.overviewHtml }}
-            />
-          ) : (
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Overview details have not been added yet.
-            </p>
+        {/* SECTION 3: ABOUT & OVERVIEW (hide unverified AI/workbook draft text until human-checked) */}
+        {college.overviewHtml &&
+          !/AI-generated guidance|existing workbook|not independently verified/i.test(
+            college.overviewHtml,
+          ) && (
+            <section className="bg-card border rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
+              <h2 className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2 border-b pb-3">
+                <Building2 className="w-4 h-4 text-primary" />
+                <span>About {college.name}</span>
+              </h2>
+              <div
+                className="prose prose-slate dark:prose-invert max-w-none text-xs sm:text-sm text-foreground/85 leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: college.overviewHtml }}
+              />
+            </section>
           )}
-        </section>
 
         {/* SECTION 4: COURSES, DURATION & FEE STRUCTURE */}
         <section className="bg-card border rounded-2xl p-6 sm:p-7 shadow-xs space-y-5">
@@ -269,37 +268,42 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
                         </div>
                       </div>
 
-                      <div className="sm:text-right shrink-0 pt-2 sm:pt-0">
-                        <span className="text-[11px] text-muted-foreground block">Total Course Tuition</span>
-                        <span className="text-base font-black text-primary">
-                          {c.totalFeesInr != null ? formatInr(c.totalFeesInr) : "Not published"}
-                        </span>
-                        {c.firstYearFeesInr && (
-                          <span className="text-[10px] text-muted-foreground block mt-0.5">
-                            1st Year: {formatInr(c.firstYearFeesInr)}
-                          </span>
-                        )}
-                      </div>
+                      {(c.totalFeesInr != null || c.firstYearFeesInr != null) && (
+                        <div className="sm:text-right shrink-0 pt-2 sm:pt-0">
+                          {c.totalFeesInr != null && (
+                            <>
+                              <span className="text-[11px] text-muted-foreground block">Total Course Tuition</span>
+                              <span className="text-base font-black text-primary">
+                                {formatInr(c.totalFeesInr)}
+                              </span>
+                            </>
+                          )}
+                          {c.firstYearFeesInr != null && (
+                            <span className="text-[10px] text-muted-foreground block mt-0.5">
+                              1st Year: {formatInr(c.firstYearFeesInr)}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Accepted Entrance Exams */}
+                    {((c.acceptedExamSlugs && c.acceptedExamSlugs.length > 0) || eligibility?.min_12th_pct != null) && (
                     <div className="pt-2 border-t flex flex-wrap items-center gap-2 text-xs">
-                      <span className="text-[11px] font-semibold text-muted-foreground">
-                        Accepted Exams:
-                      </span>
-                      {c.acceptedExamSlugs && c.acceptedExamSlugs.length > 0 ? (
-                        c.acceptedExamSlugs.map((examSlug) => (
-                          <span
-                            key={examSlug}
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400 uppercase font-mono"
-                          >
-                            {examSlug.replace(/-/g, " ")}
+                      {c.acceptedExamSlugs && c.acceptedExamSlugs.length > 0 && (
+                        <>
+                          <span className="text-[11px] font-semibold text-muted-foreground">
+                            Accepted Exams:
                           </span>
-                        ))
-                      ) : (
-                        <span className="text-[11px] text-muted-foreground italic">
-                          Not specified
-                        </span>
+                          {c.acceptedExamSlugs.map((examSlug) => (
+                            <span
+                              key={examSlug}
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400 uppercase font-mono"
+                            >
+                              {examSlug.replace(/-/g, " ")}
+                            </span>
+                          ))}
+                        </>
                       )}
 
                       {eligibility?.min_12th_pct != null && (
@@ -308,6 +312,7 @@ export function CollegeOverviewContent({ college, relatedColleges, previewBasePa
                         </span>
                       )}
                     </div>
+                    )}
                   </div>
                 );
               })}

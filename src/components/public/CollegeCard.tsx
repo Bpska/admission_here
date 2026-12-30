@@ -189,7 +189,7 @@ export function CollegeCard({
                   NIRF #{college.nirfRank}
                 </span>
               )}
-              {!hideCompareShowRating && (!compactMobile || college.reviewCount > 0) && (
+              {!hideCompareShowRating && college.reviewCount > 0 && college.ratingOverall > 0 && (
                 <>
                   <span className={compactMobile ? "hidden sm:inline" : ""}>•</span>
                   <span className={compactMobile ? "hidden sm:inline text-amber-600 font-bold" : "text-amber-600 font-bold"}>

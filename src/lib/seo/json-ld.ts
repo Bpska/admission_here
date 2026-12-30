@@ -1,4 +1,4 @@
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in";
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in";
 
 export interface CollegeJsonLdParams {
   name: string;
@@ -38,7 +38,7 @@ export function generateCollegeJsonLd(params: CollegeJsonLdParams) {
       postalCode: params.pincode || undefined,
       addressCountry: "IN",
     },
-    ...(params.ratingOverall && params.reviewCount
+    ...(params.ratingOverall && params.ratingOverall > 0 && params.reviewCount && params.reviewCount > 0
       ? {
           aggregateRating: {
             "@type": "AggregateRating",
@@ -159,6 +159,38 @@ export function generateBreadcrumbJsonLd(items: Array<{ name: string; url: strin
       name: item.name,
       item: item.url.startsWith("http") ? item.url : `${BASE_URL}${item.url}`,
     })),
+  };
+}
+
+export function generateItemListJsonLd(params: {
+  name: string;
+  url: string;
+  items: Array<{ name: string; url: string }>;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: params.name,
+    url: params.url.startsWith("http") ? params.url : `${BASE_URL}${params.url}`,
+    numberOfItems: params.items.length,
+    itemListElement: params.items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      url: item.url.startsWith("http") ? item.url : `${BASE_URL}${item.url}`,
+    })),
+  };
+}
+
+export function generateOrganizationJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Admission Here",
+    url: BASE_URL,
+    logo: `${BASE_URL}/logo.png`,
+    description:
+      "Admission Here is a private educational information platform helping students in Odisha, Bihar, Jharkhand, and India explore colleges, courses, fees, cutoffs, and admissions.",
   };
 }
 
