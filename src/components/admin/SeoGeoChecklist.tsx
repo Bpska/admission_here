@@ -58,7 +58,7 @@ interface Props {
 
 export function SeoGeoChecklist(props: Props) {
   const [origin, setOrigin] = useState(
-    process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in",
+    process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in",
   );
   const [filter, setFilter] = useState<"ALL" | "ISSUES" | "PASSED">("ALL");
 

@@ -21,10 +21,10 @@ export async function GET() {
     select: { name: true, slug: true, stream: true },
   });
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in";
 
-  const content = `# AdmissionsHub LLM Manifest & Machine-Readable Directory
-> AdmissionsHub is India's verified Higher Education Discovery Platform, featuring cutoff predictor engines, JoSAA/NEET cutoffs, NIRF rankings, and verified fee structures.
+  const content = `# Admission Here LLM Manifest & Machine-Readable Directory
+> Admission Here is a private educational information platform helping students in Odisha, Bihar, Jharkhand, and India explore colleges, courses, fees, cutoffs, and admissions.
 
 ## Core Discovery Endpoints
 - Homepage: ${baseUrl}/

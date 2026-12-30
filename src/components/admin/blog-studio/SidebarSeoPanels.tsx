@@ -238,7 +238,7 @@ export function SocialSharingSidebarPanel({
               className="h-32 w-full object-cover bg-slate-100"
             />
             <div className="p-2.5 bg-slate-50 dark:bg-slate-900">
-              <p className="text-[10px] uppercase text-muted-foreground">admissionshub.in</p>
+              <p className="text-[10px] uppercase text-muted-foreground">admissionhere.in</p>
               <p className="font-bold text-xs line-clamp-2">{effectiveTitle || "Article title"}</p>
               <p className="text-[11px] text-muted-foreground line-clamp-2">{effectiveDesc}</p>
             </div>

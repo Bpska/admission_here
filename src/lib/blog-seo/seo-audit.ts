@@ -57,7 +57,7 @@ const SCORE_WEIGHTS: Record<string, number> = {
 export function runSeoContentAudit(input: SeoAuditInput): SeoAuditReport {
   const analysis = analyzeBlogContent(
     input.contentMdx,
-    input.origin || process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in",
+    input.origin || process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in",
   );
   const effectiveTitle = input.metaTitle.trim() || input.title.trim();
   const focusKeyword =

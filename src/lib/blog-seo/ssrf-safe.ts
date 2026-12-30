@@ -89,7 +89,7 @@ export async function safeFetchPublicUrl(
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),
       headers: {
-        "User-Agent": "AdmissionHereEditorialVerifier/1.0 (+https://admissionshub.in)",
+        "User-Agent": "AdmissionHereEditorialVerifier/1.0 (+https://admissionhere.in)",
         Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
       },
     });

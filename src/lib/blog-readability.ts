@@ -47,7 +47,7 @@ function attribute(tag: string, name: string) {
 }
 export function analyzeBlogContent(
   content: string,
-  origin = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in",
+  origin = process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in",
 ) {
   const body = cleanBlogBody(content).replace(
     /<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,

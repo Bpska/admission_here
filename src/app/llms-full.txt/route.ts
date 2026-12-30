@@ -16,9 +16,9 @@ export async function GET() {
     take: 30,
   });
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionshub.in";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://admissionhere.in";
 
-  let markdown = `# AdmissionsHub Full Knowledge Base for LLM Indexing (AEO / GEO)\n\n`;
+  let markdown = `# Admission Here Full Knowledge Base for LLM Indexing (AEO / GEO)\n\n`;
 
   for (const c of colleges) {
     markdown += `## College: ${c.name} (${c.shortName || ""})\n`;
